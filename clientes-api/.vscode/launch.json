@@ -1,0 +1,30 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Debug Spring Boot App",
+            "request": "launch",
+            "mainClass": "io.github.hvogel.clientes.SistemaDeClientesApplication",
+            "projectName": "clientes-api",
+            "args": "",
+            "console": "integratedTerminal",
+            "env": {
+                "SPRING_PROFILES_ACTIVE": "dev"
+            }
+        },
+        {
+            "type": "java",
+            "name": "Run Spring Boot App",
+            "request": "launch",
+            "mainClass": "io.github.hvogel.clientes.SistemaDeClientesApplication",
+            "projectName": "clientes-api",
+            "args": "",
+            "console": "integratedTerminal",
+            "noDebug": true,
+            "env": {
+                "SPRING_PROFILES_ACTIVE": "dev"
+            }
+        }
+    ]
+}

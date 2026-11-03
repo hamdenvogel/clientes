@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"path": "../../../../../../../.."
+		},
+		{
+			"path": "../../../../../../../../../agenthub"
+		}
+	],
+	"settings": {
+		"java.configuration.updateBuildConfiguration": "automatic",
+		"java.import.maven.enabled": true,
+		"java.maxConcurrentBuilds": 1,
+		"java.autobuild.enabled": true,
+		"java.debug.settings.onBuildFailureProceed": "always",
+		"java.debug.settings.console": "integratedTerminal",
+		"java.import.exclusions": [
+			"**/bin/**",
+			"**/target/**",
+			"**/node_modules/**"
+		],
+		"java.compile.nullAnalysis.mode": "automatic",
+		"java.dependency.packagePresentation": "hierarchical"
+	}
+}

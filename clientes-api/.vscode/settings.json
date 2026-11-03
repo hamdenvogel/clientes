@@ -1,0 +1,18 @@
+{
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.import.maven.enabled": true,
+    "java.debug.settings.onBuildFailureProceed": "always",
+    "java.import.exclusions": [
+        "**/bin/**",
+        "**/target/**"
+    ],
+    "java.compile.nullAnalysis.mode": "automatic",
+    "files.exclude": {
+        "**/bin": true,
+        "**/target": true
+    },
+    "search.exclude": {
+        "**/bin": true,
+        "**/target": true
+    }
+}

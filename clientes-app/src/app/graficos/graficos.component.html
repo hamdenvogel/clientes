@@ -1,0 +1,121 @@
+<div class="crud-page crud-page--raised crud-page--compact">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Gráficos do Sistema</h4>
+        <h4 class="subheading">Indicadores de atendimento, status e tipos de serviço.</h4>
+        <p class="text-muted">Acompanhe a evolução dos serviços e a distribuição por situação.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-actions mb-3">
+    <button type="button" class="btn btn-success" routerLink="/home">
+      <i class="fa fa-home" aria-hidden="true"></i> Voltar
+    </button>
+  </div>
+
+  <section class="dashboard-grid">
+
+    <article class="dashboard-panel dashboard-panel--wide">
+      <div class="dashboard-panel__accent dashboard-panel__accent--blue"></div>
+      <div class="dashboard-panel__header">
+        <div>
+          <h2>Status de atendimento por período</h2>
+          <p>Evolução mensal dos serviços por situação.</p>
+        </div>
+        <span class="panel-badge panel-badge--blue"><i class="fas fa-chart-line"></i> Evolução</span>
+      </div>
+      <div class="chart-container chart-container--lg">
+        <canvas baseChart
+          [datasets]="lineChartData"
+          [labels]="lineChartLabels"
+          [options]="lineChartOptions"
+          [colors]="lineChartColors"
+          [legend]="lineChartLegend"
+          [chartType]="lineChartType"
+          [plugins]="lineChartPlugins">
+        </canvas>
+      </div>
+    </article>
+
+    <article class="dashboard-panel">
+      <div class="dashboard-panel__accent dashboard-panel__accent--violet"></div>
+      <div class="dashboard-panel__header">
+        <div>
+          <h2>Distribuição por status</h2>
+          <p>Participação percentual consolidada.</p>
+        </div>
+        <span class="panel-badge panel-badge--violet"><i class="fas fa-chart-pie"></i> Pizza</span>
+      </div>
+      <div class="chart-container chart-container--sm">
+        <canvas baseChart
+          [data]="pieChartData"
+          [labels]="pieChartLabels"
+          [chartType]="pieChartType"
+          [options]="pieChartOptions"
+          [plugins]="pieChartPlugins"
+          [colors]="pieChartColors"
+          [legend]="pieChartLegend">
+        </canvas>
+      </div>
+    </article>
+
+    <article class="dashboard-panel">
+      <div class="dashboard-panel__accent dashboard-panel__accent--amber"></div>
+      <div class="dashboard-panel__header">
+        <div>
+          <h2>Percentual de atendimentos</h2>
+          <p>Comparativo por status atual.</p>
+        </div>
+        <span class="panel-badge panel-badge--amber"><i class="fas fa-percentage"></i> Status</span>
+      </div>
+
+      <div class="status-progress">
+        <div
+          *ngFor="let linha of valorPercentual"
+          class="status-progress__segment"
+          [style.width.%]="linha.PERCENTUAL"
+          [style.background-color]="linha.corSelecionada"
+          [title]="linha.STATUS + ': ' + linha.PERCENTUAL + '%'">
+        </div>
+      </div>
+
+      <div class="status-list">
+        <div class="status-list__row" *ngFor="let linha of valorPercentual">
+          <div class="status-list__label">
+            <span class="status-list__dot" [style.background-color]="linha.corSelecionada"></span>
+            <span>{{ linha.STATUS }}</span>
+          </div>
+          <strong>{{ linha.PERCENTUAL }}%</strong>
+        </div>
+      </div>
+    </article>
+
+    <article class="dashboard-panel dashboard-panel--wide">
+      <div class="dashboard-panel__accent dashboard-panel__accent--green"></div>
+      <div class="dashboard-panel__header">
+        <div>
+          <h2>Tipos de serviço por período</h2>
+          <p>Evolução entre serviços unitários e pacotes.</p>
+        </div>
+        <span class="panel-badge panel-badge--green"><i class="fas fa-chart-bar"></i> Barras</span>
+      </div>
+      <div class="chart-container chart-container--lg">
+        <canvas baseChart
+          [datasets]="barChartData"
+          [labels]="barChartLabels"
+          [options]="barChartOptions"
+          [plugins]="barChartPlugins"
+          [legend]="barChartLegend"
+          [chartType]="barChartType">
+        </canvas>
+      </div>
+    </article>
+
+  </section>
+</div>
