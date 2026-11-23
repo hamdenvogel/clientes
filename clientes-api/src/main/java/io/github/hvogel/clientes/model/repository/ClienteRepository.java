@@ -16,6 +16,7 @@ public interface ClienteRepository extends JpaRepository<Cliente, Integer>, JpaS
 	Optional<Cliente> findByCpfAndIdNot(String cpf, Integer id);
 	Optional<Cliente> findByNome(String nome);
 	Optional<Cliente> findByNomeAndIdNot(String nome, Integer id);
+	Optional<Cliente> findByUsuarioId(Long usuarioId);
 	List<Cliente> findAllByOrderByNomeAsc();
 	Page<Cliente> findByNomeContainsAllIgnoreCase(String descricao, Pageable pageable);	
 }

@@ -9,7 +9,7 @@ import { Natureza } from './natureza';
 @Injectable({
   providedIn: 'root'
 })
-export default class NaturezaService {
+export class NaturezaService {
 
   apiURL: string = environment.apiURLBase + "/api/natureza";
 

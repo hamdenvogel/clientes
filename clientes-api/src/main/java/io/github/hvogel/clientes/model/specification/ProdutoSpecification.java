@@ -78,12 +78,21 @@ public class ProdutoSpecification implements Specification<Produto> {
             } catch (NumberFormatException e) {
                 return null;
             }
-        } else if (originalJavaType.equals(Double.class)) {
+		} else if (originalJavaType.equals(Double.class)) {
             try {
                 return Double.valueOf(sVal);
             } catch (NumberFormatException e) {
                 return null;
             }
+        } else if (originalJavaType.equals(Boolean.class) || originalJavaType.equals(boolean.class)) {
+            if ("true".equalsIgnoreCase(sVal) || "1".equals(sVal) || "sim".equalsIgnoreCase(sVal)) {
+                return Boolean.TRUE;
+            }
+            if ("false".equalsIgnoreCase(sVal) || "0".equals(sVal) || "nao".equalsIgnoreCase(sVal)
+                    || "não".equalsIgnoreCase(sVal)) {
+                return Boolean.FALSE;
+            }
+            return null;
         }
         return sVal; // Fallback
     }

@@ -1,0 +1,7 @@
+{
+  "angular.log": "verbose",
+  "angular.experimental-ivy": false,
+  "angular.ngdk": "${workspaceFolder}/node_modules/@angular/language-service",
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
+}

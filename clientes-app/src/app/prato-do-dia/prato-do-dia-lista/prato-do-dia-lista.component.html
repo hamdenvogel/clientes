@@ -1,0 +1,439 @@
+<div class="crud-page crud-page--raised crud-page--compact prato-lista-page">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Prato do Dia</h4>
+        <h4 class="subheading">Promoções semanais de comida com desconto.</h4>
+        <p class="text-muted">
+          Galeria da semana — clique em <strong>Trocar produto</strong> no card do dia para alterar o destaque.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+    <div class="prato-lista-hint mb-3">
+      <i class="fas fa-lightbulb" aria-hidden="true"></i>
+      <div>
+        <strong>Como alterar o prato de um dia</strong>
+        <p>
+          No card do dia, use <strong>Trocar produto</strong> → escolha o novo item na lista → Salvar.
+          O card de hoje aparece em destaque.
+        </p>
+      </div>
+    </div>
+
+    <!-- Destaque compacto: prato de hoje -->
+    <aside class="prato-hoje-bar" *ngIf="!loading && pratoHoje" aria-label="Prato do dia de hoje">
+      <div class="prato-hoje-bar__media">
+        <button
+          *ngIf="pratoHoje.fotoUrl"
+          type="button"
+          class="prato-hoje-bar__photo-btn"
+          title="Ampliar foto"
+          (click)="abrirZoom(templateZoom, pratoHoje)">
+          <img [src]="pratoHoje.fotoUrl" [alt]="pratoHoje.produtoDescricao || pratoHoje.titulo" />
+        </button>
+        <div *ngIf="!pratoHoje.fotoUrl" class="prato-hoje-bar__photo-empty" aria-hidden="true">
+          <i class="fas fa-star"></i>
+        </div>
+      </div>
+
+      <div class="prato-hoje-bar__copy">
+        <div class="prato-hoje-bar__eyebrow">
+          <i class="fas fa-sun" aria-hidden="true"></i>
+          Hoje · {{ pratoHoje.diaSemanaLabel }}
+        </div>
+        <h3 class="prato-hoje-bar__title">{{ pratoHoje.titulo }}</h3>
+        <p class="prato-hoje-bar__meta" *ngIf="!pratoHoje.vagaDisponivel">
+          {{ pratoHoje.produtoDescricao }}
+          <span *ngIf="pratoHoje.produtoCategoria"> · {{ pratoHoje.produtoCategoria }}</span>
+        </p>
+        <p class="prato-hoje-bar__meta is-warn" *ngIf="pratoHoje.vagaDisponivel">
+          {{ pratoHoje.mensagemVaga || 'Dia disponível para o prato do dia' }}
+        </p>
+      </div>
+
+      <div class="prato-hoje-bar__deal" *ngIf="!pratoHoje.vagaDisponivel">
+        <span class="prato-hoje-bar__off" *ngIf="pratoHoje.descontoPercentual != null">
+          −{{ pratoHoje.descontoPercentual }}%
+        </span>
+        <span class="prato-hoje-bar__old" *ngIf="pratoHoje.precoOriginal != null">
+          {{ formatPreco(pratoHoje.precoOriginal) }}
+        </span>
+        <strong>{{ formatPreco(pratoHoje.precoComDesconto) }}</strong>
+      </div>
+
+      <div class="prato-hoje-bar__actions">
+        <button type="button" class="btn btn-sm btn-warning" (click)="editar(pratoHoje.id)">
+          <i class="fa fa-exchange-alt" aria-hidden="true"></i> Trocar
+        </button>
+        <a class="btn btn-sm btn-outline-light" routerLink="/cardapio">Cardápio</a>
+      </div>
+    </aside>
+
+    <aside class="prato-hoje-bar prato-hoje-bar--empty" *ngIf="!loading && !pratoHoje" aria-label="Sem prato do dia hoje">
+      <div class="prato-hoje-bar__copy">
+        <div class="prato-hoje-bar__eyebrow">
+          <i class="fas fa-calendar-plus" aria-hidden="true"></i>
+          Hoje · sem destaque
+        </div>
+        <h3 class="prato-hoje-bar__title">Nenhum prato do dia para hoje</h3>
+        <p class="prato-hoje-bar__meta">Cadastre ou ative o destaque deste dia da semana.</p>
+      </div>
+      <div class="prato-hoje-bar__actions">
+        <button type="button" class="btn btn-sm btn-warning" (click)="novoCadastro()">
+          <i class="fa fa-plus" aria-hidden="true"></i> Cadastrar
+        </button>
+      </div>
+    </aside>
+
+    <div class="crud-actions mb-3 prato-lista-toolbar">
+      <div class="prato-lista-toolbar__left">
+        <button type="button" class="btn btn-warning" (click)="novoCadastro()">
+          <i class="fa fa-plus" aria-hidden="true"></i> Novo prato do dia
+        </button>
+        <button type="button" class="btn btn-primary" (click)="carregar()">
+          <i class="fa fa-sync-alt" aria-hidden="true"></i> Atualizar
+        </button>
+        <a class="btn btn-info" routerLink="/cardapio">
+          <i class="fa fa-utensils" aria-hidden="true"></i> Ver no cardápio
+        </a>
+        <a class="btn btn-success" routerLink="/home">
+          <i class="fa fa-home" aria-hidden="true"></i> Voltar
+        </a>
+      </div>
+
+      <div class="prato-view-toggle" role="group" aria-label="Modo de visualização">
+        <button
+          type="button"
+          class="prato-view-toggle__btn"
+          [class.is-active]="modoVisualizacao === 'galeria'"
+          (click)="definirModo('galeria')"
+          title="Modo galeria">
+          <i class="fas fa-th-large" aria-hidden="true"></i> Galeria
+        </button>
+        <button
+          type="button"
+          class="prato-view-toggle__btn"
+          [class.is-active]="modoVisualizacao === 'lista'"
+          (click)="definirModo('lista')"
+          title="Modo tabela">
+          <i class="fas fa-list" aria-hidden="true"></i> Tabela
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="text-muted py-4 text-center">Carregando pratos do dia...</div>
+
+    <!-- ══ GALERIA ══ -->
+    <div class="prato-galeria" *ngIf="!loading && modoVisualizacao === 'galeria'">
+      <div class="prato-galeria__sort" *ngIf="pratos.length">
+        <span class="prato-galeria__sort-label">Ordenar:</span>
+        <button type="button" class="prato-sort-chip"
+          [class.is-active]="orderFields[0]?.current"
+          (click)="onSort('diaSemana')">Dia</button>
+        <button type="button" class="prato-sort-chip"
+          [class.is-active]="orderFields[1]?.current"
+          (click)="onSort('titulo')">Título</button>
+        <button type="button" class="prato-sort-chip"
+          [class.is-active]="orderFields[2]?.current"
+          (click)="onSort('produtoDescricao')">Produto</button>
+        <button type="button" class="prato-sort-chip"
+          [class.is-active]="orderFields[3]?.current"
+          (click)="onSort('descontoPercentual')">Desconto</button>
+        <button type="button" class="prato-sort-chip"
+          [class.is-active]="orderFields[4]?.current"
+          (click)="onSort('precoComDesconto')">Preço</button>
+        <button type="button" class="prato-sort-chip"
+          [class.is-active]="orderFields[5]?.current"
+          (click)="onSort('ativo')">Status</button>
+      </div>
+
+      <div class="prato-galeria__empty text-muted" *ngIf="!pratos.length">
+        Nenhum prato do dia cadastrado. Clique em <strong>Novo prato do dia</strong>.
+      </div>
+
+      <div class="prato-galeria__grid" *ngIf="pratos.length">
+        <article
+          class="prato-card"
+          *ngFor="let p of pratos; let i = index"
+          [class.prato-card--hoje]="isHoje(p)"
+          [class.prato-card--vaga]="p.vagaDisponivel"
+          [class.prato-card--inativo]="!p.ativo && !p.vagaDisponivel"
+          [style.--delay]="(i * 0.05) + 's'">
+
+          <div class="prato-card__media">
+            <button
+              *ngIf="p.fotoUrl"
+              type="button"
+              class="prato-card__photo-btn"
+              title="Ampliar foto"
+              [attr.aria-label]="'Ampliar foto de ' + (p.produtoDescricao || p.titulo)"
+              (click)="abrirZoom(templateZoom, p)">
+              <img class="prato-card__photo" [src]="p.fotoUrl" [alt]="p.produtoDescricao || p.titulo" />
+              <span class="prato-card__zoom" aria-hidden="true"><i class="fas fa-search-plus"></i></span>
+            </button>
+            <div *ngIf="!p.fotoUrl" class="prato-card__photo-empty">
+              <i class="fas fa-utensils" aria-hidden="true"></i>
+            </div>
+
+            <span class="prato-card__day">{{ p.diaSemanaLabel }}</span>
+            <span class="prato-card__hoje-ribbon" *ngIf="isHoje(p)">Hoje</span>
+            <span class="prato-card__off" *ngIf="!p.vagaDisponivel && p.descontoPercentual != null">
+              −{{ p.descontoPercentual }}%
+            </span>
+          </div>
+
+          <div class="prato-card__body">
+            <div class="prato-card__status-row">
+              <span class="prato-card__status"
+                [class.is-ok]="p.ativo && !p.vagaDisponivel"
+                [class.is-warn]="p.vagaDisponivel"
+                [class.is-off]="!p.ativo && !p.vagaDisponivel">
+                {{ statusLabel(p) }}
+              </span>
+            </div>
+
+            <h5 class="prato-card__title">{{ p.titulo }}</h5>
+            <p class="prato-card__desc" *ngIf="p.descricao">{{ p.descricao }}</p>
+
+            <div class="prato-card__produto" *ngIf="!p.vagaDisponivel">
+              <i class="fas fa-utensils" aria-hidden="true"></i>
+              <div>
+                <strong>{{ p.produtoDescricao }}</strong>
+                <small *ngIf="p.produtoCategoria">{{ p.produtoCategoria }}</small>
+                <small class="prato-card__estreia" *ngIf="p.produtoMensagemEstreia">{{ p.produtoMensagemEstreia }}</small>
+              </div>
+            </div>
+            <div class="prato-card__produto is-vaga" *ngIf="p.vagaDisponivel">
+              <i class="fas fa-calendar-day" aria-hidden="true"></i>
+              <div>
+                <strong>Dia disponível para o prato do dia</strong>
+                <small>{{ p.mensagemVaga || (p.produtoDescricao + ' · ' + (p.produtoStatusLabel || '')) }}</small>
+              </div>
+            </div>
+
+            <div class="prato-card__preco" *ngIf="!p.vagaDisponivel">
+              <span class="prato-card__preco-orig" *ngIf="p.precoOriginal != null">{{ formatPreco(p.precoOriginal) }}</span>
+              <strong>{{ formatPreco(p.precoComDesconto) }}</strong>
+            </div>
+            <div class="prato-card__preco is-muted" *ngIf="p.vagaDisponivel">—</div>
+
+            <div class="prato-card__actions">
+              <button type="button" class="btn btn-warning btn-sm" (click)="editar(p.id)"
+                title="Trocar o produto deste dia">
+                <i class="fa fa-exchange-alt" aria-hidden="true"></i> Trocar produto
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" (click)="editar(p.id)" title="Editar cadastro">
+                <i class="fa fa-edit" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" (click)="openModal(tplExcluir, p.id)" title="Excluir">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ══ TABELA (mesmo conteúdo) ══ -->
+    <div class="table-responsive" *ngIf="!loading && modoVisualizacao === 'lista'">
+      <table class="table table-hover prato-lista-table">
+        <thead class="thead-dark">
+          <tr>
+            <th>Foto</th>
+            <th id="diaSemana" scope="col" role="button" tabindex="0"
+                [attr.aria-sort]="orderFields[0]?.current ? (orderFields[0]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                aria-label="Ordenar por dia da semana"
+                (click)="onSort('diaSemana')"
+                (keydown.enter)="onSort('diaSemana')"
+                (keydown.space)="onSort('diaSemana'); $event.preventDefault()">
+              Dia <img *ngIf="orderFields[0]?.current" [src]="orderFields[0].arrow" alt="" aria-hidden="true" />
+            </th>
+            <th id="titulo" scope="col" role="button" tabindex="0"
+                [attr.aria-sort]="orderFields[1]?.current ? (orderFields[1]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                aria-label="Ordenar por título"
+                (click)="onSort('titulo')"
+                (keydown.enter)="onSort('titulo')"
+                (keydown.space)="onSort('titulo'); $event.preventDefault()">
+              Título <img *ngIf="orderFields[1]?.current" [src]="orderFields[1].arrow" alt="" aria-hidden="true" />
+            </th>
+            <th id="produtoDescricao" scope="col" role="button" tabindex="0"
+                [attr.aria-sort]="orderFields[2]?.current ? (orderFields[2]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                aria-label="Ordenar por produto"
+                (click)="onSort('produtoDescricao')"
+                (keydown.enter)="onSort('produtoDescricao')"
+                (keydown.space)="onSort('produtoDescricao'); $event.preventDefault()">
+              Produto <img *ngIf="orderFields[2]?.current" [src]="orderFields[2].arrow" alt="" aria-hidden="true" />
+            </th>
+            <th id="descontoPercentual" scope="col" role="button" tabindex="0"
+                [attr.aria-sort]="orderFields[3]?.current ? (orderFields[3]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                aria-label="Ordenar por desconto"
+                (click)="onSort('descontoPercentual')"
+                (keydown.enter)="onSort('descontoPercentual')"
+                (keydown.space)="onSort('descontoPercentual'); $event.preventDefault()">
+              Desconto <img *ngIf="orderFields[3]?.current" [src]="orderFields[3].arrow" alt="" aria-hidden="true" />
+            </th>
+            <th id="precoComDesconto" scope="col" role="button" tabindex="0"
+                [attr.aria-sort]="orderFields[4]?.current ? (orderFields[4]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                aria-label="Ordenar por preço"
+                (click)="onSort('precoComDesconto')"
+                (keydown.enter)="onSort('precoComDesconto')"
+                (keydown.space)="onSort('precoComDesconto'); $event.preventDefault()">
+              Preço <img *ngIf="orderFields[4]?.current" [src]="orderFields[4].arrow" alt="" aria-hidden="true" />
+            </th>
+            <th id="ativo" scope="col" role="button" tabindex="0"
+                [attr.aria-sort]="orderFields[5]?.current ? (orderFields[5]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                aria-label="Ordenar por status"
+                (click)="onSort('ativo')"
+                (keydown.enter)="onSort('ativo')"
+                (keydown.space)="onSort('ativo'); $event.preventDefault()">
+              Status <img *ngIf="orderFields[5]?.current" [src]="orderFields[5].arrow" alt="" aria-hidden="true" />
+            </th>
+            <th class="text-center">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of pratos" [class.prato-row--hoje]="isHoje(p)">
+            <td class="prato-td-foto">
+              <button
+                *ngIf="p.fotoUrl"
+                type="button"
+                class="prato-thumb-btn"
+                title="Ampliar foto"
+                [attr.aria-label]="'Ampliar foto de ' + (p.produtoDescricao || p.titulo)"
+                (click)="abrirZoom(templateZoom, p)">
+                <img class="prato-thumb" [src]="p.fotoUrl" [alt]="p.produtoDescricao || p.titulo" />
+                <span class="prato-thumb-zoom" aria-hidden="true">
+                  <i class="fas fa-search-plus"></i>
+                </span>
+              </button>
+              <span *ngIf="!p.fotoUrl" class="prato-thumb-empty" title="Sem foto">
+                <i class="fas fa-utensils" aria-hidden="true"></i>
+              </span>
+            </td>
+            <td>
+              <span class="prato-dia-pill">{{ p.diaSemanaLabel }}</span>
+              <span class="prato-hoje-mini" *ngIf="isHoje(p)">Hoje</span>
+            </td>
+            <td>
+              <strong>{{ p.titulo }}</strong>
+              <div class="text-muted small" *ngIf="p.descricao">{{ p.descricao }}</div>
+            </td>
+            <td>
+              <ng-container *ngIf="!p.vagaDisponivel; else produtoVago">
+                {{ p.produtoDescricao }}
+                <div class="text-muted small">{{ p.produtoCategoria }}</div>
+                <div class="small text-info" *ngIf="p.produtoMensagemEstreia">{{ p.produtoMensagemEstreia }}</div>
+              </ng-container>
+              <ng-template #produtoVago>
+                <span class="prato-vaga-label">Dia disponível para o prato do dia</span>
+                <div class="text-muted small">{{ p.mensagemVaga || (p.produtoDescricao + ' · ' + (p.produtoStatusLabel || '')) }}</div>
+              </ng-template>
+            </td>
+            <td>
+              <span class="prato-desconto-badge" *ngIf="!p.vagaDisponivel">−{{ p.descontoPercentual }}%</span>
+              <span class="text-muted" *ngIf="p.vagaDisponivel">—</span>
+            </td>
+            <td>
+              <ng-container *ngIf="!p.vagaDisponivel; else precoVago">
+                <span class="prato-preco-orig" *ngIf="p.precoOriginal != null">{{ formatPreco(p.precoOriginal) }}</span>
+                <strong class="prato-preco-promo">{{ formatPreco(p.precoComDesconto) }}</strong>
+              </ng-container>
+              <ng-template #precoVago><span class="text-muted">—</span></ng-template>
+            </td>
+            <td>
+              <span class="badge" [class.badge-success]="p.ativo && !p.vagaDisponivel"
+                [class.badge-warning]="p.vagaDisponivel"
+                [class.badge-secondary]="!p.ativo && !p.vagaDisponivel">
+                {{ statusLabel(p) }}
+              </span>
+            </td>
+            <td class="text-center text-nowrap">
+              <button type="button" class="btn btn-warning btn-sm me-1" (click)="editar(p.id)"
+                title="Trocar o produto deste dia">
+                <i class="fa fa-exchange-alt" aria-hidden="true"></i> Trocar produto
+              </button>
+              <button type="button" class="btn btn-primary btn-sm me-1" (click)="editar(p.id)" title="Editar cadastro">
+                <i class="fa fa-edit" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" (click)="openModal(tplExcluir, p.id)" title="Excluir">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!pratos.length">
+            <td colspan="8" class="text-center text-muted py-4">
+              Nenhum prato do dia cadastrado. Clique em <strong>Novo prato do dia</strong> ou reinicie a API com o seed da padaria.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<ng-template #tplExcluir>
+  <div class="modal-body text-center">
+    <p>Confirma a exclusão deste prato do dia?</p>
+    <button type="button" class="btn btn-danger me-2" (click)="confirmarExclusao()">Sim</button>
+    <button type="button" class="btn btn-secondary" (click)="modalRef?.hide()">Não</button>
+  </div>
+</ng-template>
+
+<ng-template #templateZoom>
+  <div class="prato-zoom-modal" role="dialog" aria-modal="true" aria-labelledby="pratoZoomTitle">
+    <div class="prato-zoom-modal__header">
+      <div>
+        <span class="prato-zoom-modal__day" *ngIf="pratoZoom?.diaSemanaLabel">{{ pratoZoom.diaSemanaLabel }}</span>
+        <h5 id="pratoZoomTitle" class="mb-0">{{ pratoZoom?.titulo }}</h5>
+      </div>
+      <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharZoom()"></button>
+    </div>
+
+    <div class="prato-zoom-modal__body">
+      <button
+        type="button"
+        class="prato-zoom-modal__nav prato-zoom-modal__nav--prev"
+        (click)="zoomAnterior()"
+        [disabled]="!podeZoomAnterior"
+        aria-label="Anterior">
+        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+      </button>
+
+      <button
+        type="button"
+        class="prato-zoom-modal__nav prato-zoom-modal__nav--next"
+        (click)="zoomProximo()"
+        [disabled]="!podeZoomProximo"
+        aria-label="Próximo">
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      </button>
+
+      <img
+        *ngIf="pratoZoom?.fotoUrl"
+        class="prato-zoom-modal__img"
+        [src]="pratoZoom.fotoUrl"
+        [alt]="pratoZoom.produtoDescricao || pratoZoom.titulo" />
+      <div *ngIf="!pratoZoom?.fotoUrl" class="prato-zoom-modal__empty">
+        <i class="fas fa-utensils" aria-hidden="true"></i>
+        <span>Sem foto cadastrada</span>
+      </div>
+
+      <div class="prato-zoom-modal__meta" *ngIf="pratoZoom">
+        <strong>{{ pratoZoom.produtoDescricao }}</strong>
+        <span *ngIf="pratoZoom.produtoCategoria"> · {{ pratoZoom.produtoCategoria }}</span>
+        <span *ngIf="pratoZoom.descontoPercentual != null"> · −{{ pratoZoom.descontoPercentual }}%</span>
+        <span *ngIf="pratoZoom.precoComDesconto != null"> · {{ formatPreco(pratoZoom.precoComDesconto) }}</span>
+      </div>
+      <p class="prato-zoom-modal__hint" *ngIf="pratoZoom?.descricao">{{ pratoZoom.descricao }}</p>
+    </div>
+  </div>
+</ng-template>

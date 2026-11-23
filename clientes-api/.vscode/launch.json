@@ -9,6 +9,7 @@
             "projectName": "clientes-api",
             "args": "",
             "console": "integratedTerminal",
+            "envFile": "${workspaceFolder}/.env",
             "env": {
                 "SPRING_PROFILES_ACTIVE": "dev"
             }
@@ -22,6 +23,7 @@
             "args": "",
             "console": "integratedTerminal",
             "noDebug": true,
+            "envFile": "${workspaceFolder}/.env",
             "env": {
                 "SPRING_PROFILES_ACTIVE": "dev"
             }

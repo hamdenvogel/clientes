@@ -8,7 +8,7 @@ import { InfoResponse } from './infoResponse';
 @Injectable({
   providedIn: 'root'
 })
-export default class GoogleCaptchaService {
+export class GoogleCaptchaService {
 
   apiURL: string = environment.apiURLBase + "/api/google";
 

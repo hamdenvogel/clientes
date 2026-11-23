@@ -7,8 +7,8 @@
       </div>
       <div class="crud-header__copy">
         <h4>Gráficos do Sistema</h4>
-        <h4 class="subheading">Indicadores de atendimento, status e tipos de serviço.</h4>
-        <p class="text-muted">Acompanhe a evolução dos serviços e a distribuição por situação.</p>
+        <h4 class="subheading">Atendimentos, status e cardápio da padaria.</h4>
+        <p class="text-muted">Acompanhe serviços e a distribuição de produtos por categoria.</p>
       </div>
     </div>
   </div>
@@ -114,6 +114,44 @@
           [legend]="barChartLegend"
           [chartType]="barChartType">
         </canvas>
+      </div>
+    </article>
+
+    <article class="dashboard-panel dashboard-panel--wide">
+      <div class="dashboard-panel__accent dashboard-panel__accent--indigo"></div>
+      <div class="dashboard-panel__header">
+        <div>
+          <h2>Produtos por categoria</h2>
+          <p>Distribuição do cardápio da padaria no cadastro.</p>
+        </div>
+        <span class="panel-badge panel-badge--blue"><i class="fas fa-bread-slice"></i> Padaria</span>
+      </div>
+      <div class="row align-items-center">
+        <div class="col-lg-7">
+          <div class="chart-container chart-container--lg" *ngIf="doughnutChartData?.length">
+            <canvas baseChart
+              [data]="doughnutChartData"
+              [labels]="doughnutChartLabels"
+              [chartType]="doughnutChartType"
+              [options]="doughnutChartOptions"
+              [plugins]="doughnutChartPlugins"
+              [colors]="doughnutChartColors"
+              [legend]="doughnutChartLegend">
+            </canvas>
+          </div>
+          <p class="text-muted mb-0" *ngIf="!doughnutChartData?.length">
+            Nenhum produto cadastrado para montar o gráfico.
+          </p>
+        </div>
+        <div class="col-lg-5">
+          <ul class="list-unstyled mb-0" *ngIf="produtosPorCategoria.length">
+            <li class="d-flex justify-content-between py-2 border-bottom"
+                *ngFor="let item of produtosPorCategoria">
+              <span>{{ item.categoria }}</span>
+              <strong>{{ item.quantidade }}</strong>
+            </li>
+          </ul>
+        </div>
       </div>
     </article>
 

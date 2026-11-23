@@ -1,0 +1,41 @@
+<div class="enc-leaflet" *ngIf="temCoordenadas" [class.is-maximizado]="maximizado">
+  <div class="enc-leaflet__backdrop" *ngIf="maximizado" (click)="fecharMaximizado()" aria-hidden="true"></div>
+
+  <div class="enc-leaflet__shell" role="region" [attr.aria-label]="'Mapa de entrega ' + (entrega?.id || '')">
+    <div class="enc-leaflet__hud">
+      <span>
+        <i class="fas fa-store" aria-hidden="true"></i>
+        {{ entrega?.lojaNome || 'Loja' }}
+      </span>
+      <div class="enc-leaflet__hud-actions">
+        <button type="button" class="enc-leaflet__btn" *ngIf="usuarioControlaZoom"
+          (click)="recentrar()" title="Voltar ao enquadramento automático">
+          <i class="fas fa-crosshairs" aria-hidden="true"></i>
+          <span>Recentrar</span>
+        </button>
+        <button type="button" class="enc-leaflet__btn" *ngIf="!maximizado"
+          (click)="maximizar()" title="Maximizar mapa">
+          <i class="fas fa-expand" aria-hidden="true"></i>
+          <span>Maximizar</span>
+        </button>
+        <button type="button" class="enc-leaflet__btn" *ngIf="maximizado"
+          (click)="fecharMaximizado()" title="Fechar mapa">
+          <i class="fas fa-compress" aria-hidden="true"></i>
+          <span>Fechar</span>
+        </button>
+      </div>
+    </div>
+
+    <div #mapHost class="enc-leaflet__host"></div>
+
+    <div class="enc-leaflet__legend">
+      <span><i class="fas fa-circle enc-leaflet__dot--loja"></i> Loja</span>
+      <span><i class="fas fa-circle enc-leaflet__dot--moto"></i> Parceiro</span>
+      <span><i class="fas fa-circle enc-leaflet__dot--casa"></i> Cliente</span>
+      <span *ngIf="entrega?.enderecoEntrega" class="enc-leaflet__addr">
+        <i class="fas fa-map-marker-alt"></i> {{ entrega.enderecoEntrega }}
+      </span>
+      <span class="enc-leaflet__credit">OpenStreetMap</span>
+    </div>
+  </div>
+</div>

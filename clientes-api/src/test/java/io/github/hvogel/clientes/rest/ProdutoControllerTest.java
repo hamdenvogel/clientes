@@ -2,6 +2,8 @@ package io.github.hvogel.clientes.rest;
 
 import io.github.hvogel.clientes.model.entity.Produto;
 import io.github.hvogel.clientes.rest.dto.ProdutoDTO;
+import io.github.hvogel.clientes.service.PadariaCardapioService;
+import io.github.hvogel.clientes.service.ProdutoImagemService;
 import io.github.hvogel.clientes.service.ProdutoService;
 import io.github.hvogel.clientes.service.TotalProdutosService;
 import org.junit.jupiter.api.Test;
@@ -36,11 +38,21 @@ class ProdutoControllerTest extends BaseControllerTest {
         @MockBean
         private TotalProdutosService totalProdutosService;
 
+        @MockBean
+        private ProdutoImagemService produtoImagemService;
+
+        @MockBean
+        private PadariaCardapioService padariaCardapioService;
+
         @Test
         void testSalvar() throws Exception {
                 ProdutoDTO dto = new ProdutoDTO();
                 dto.setDescricao("Produto Teste");
+                dto.setCategoria("Pizza");
+                dto.setTamanho("G");
+                dto.setSabor("Calabresa");
                 dto.setPreco(new BigDecimal("10.00"));
+                dto.setEstoque(5);
 
                 when(produtoService.salvar(any(Produto.class))).thenReturn(new Produto());
 
@@ -49,6 +61,37 @@ class ProdutoControllerTest extends BaseControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto)))
                                 .andExpect(status().isCreated());
+        }
+
+        @Test
+        void testSalvar_ComTodosCamposVendas() throws Exception {
+                ProdutoDTO dto = new ProdutoDTO();
+                dto.setDescricao("Refrigerante Cola");
+                dto.setCategoria("Bebida");
+                dto.setTamanho("2L");
+                dto.setSabor("Cola");
+                dto.setPreco(new BigDecimal("12.50"));
+                dto.setEstoque(30);
+
+                Produto salvo = new Produto();
+                salvo.setId(10);
+                when(produtoService.salvar(any(Produto.class))).thenAnswer(invocation -> {
+                        Produto p = invocation.getArgument(0);
+                        p.setId(10);
+                        return p;
+                });
+
+                mockMvc.perform(post("/api/produtos")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(dto)))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.id").value(10))
+                                .andExpect(jsonPath("$.descricao").value("Refrigerante Cola"))
+                                .andExpect(jsonPath("$.categoria").value("Bebida"))
+                                .andExpect(jsonPath("$.tamanho").value("2L"))
+                                .andExpect(jsonPath("$.sabor").value("Cola"))
+                                .andExpect(jsonPath("$.estoque").value(30));
         }
 
         @Test
@@ -65,7 +108,11 @@ class ProdutoControllerTest extends BaseControllerTest {
         void testAtualizar() throws Exception {
                 ProdutoDTO dto = new ProdutoDTO();
                 dto.setDescricao("Produto Atualizado");
+                dto.setCategoria("Pizza");
+                dto.setTamanho("M");
+                dto.setSabor("Mussarela");
                 dto.setPreco(new BigDecimal("20.00"));
+                dto.setEstoque(8);
                 dto.setId(1);
 
                 Produto produto = new Produto();
@@ -78,7 +125,8 @@ class ProdutoControllerTest extends BaseControllerTest {
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto)))
-                                .andExpect(status().isOk());
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.mensagem").value("Produto atualizado com sucesso."));
         }
 
         @Test
@@ -192,11 +240,47 @@ class ProdutoControllerTest extends BaseControllerTest {
 
         @Test
         void testList() throws Exception {
-                when(produtoService.pesquisarPelaDescricao(any(), any()))
-                                .thenReturn(org.springframework.data.domain.Page.empty());
                 when(produtoService.recuperarTodos(any())).thenReturn(org.springframework.data.domain.Page.empty());
 
                 mockMvc.perform(get("/api/produtos/pesquisa-avancada")
+                                .with(csrf()))
+                                .andExpect(status().isOk());
+        }
+
+        @Test
+        void testList_DescricaoECategoria() throws Exception {
+                when(produtoService.pesquisar(any(), any(), any(), any(), any(), any()))
+                                .thenReturn(org.springframework.data.domain.Page.empty());
+
+                mockMvc.perform(get("/api/produtos/pesquisa-avancada")
+                                .param("descricao", "Pizza")
+                                .param("categoria", "Salgada")
+                                .with(csrf()))
+                                .andExpect(status().isOk());
+        }
+
+        @Test
+        void testList_SomenteCategoria() throws Exception {
+                when(produtoService.pesquisar(any(), any(), any(), any(), any(), any()))
+                                .thenReturn(org.springframework.data.domain.Page.empty());
+
+                mockMvc.perform(get("/api/produtos/pesquisa-avancada")
+                                .param("categoria", "Bebida")
+                                .with(csrf()))
+                                .andExpect(status().isOk());
+        }
+
+        @Test
+        void testList_FiltrosCompletos() throws Exception {
+                when(produtoService.pesquisar(any(), any(), any(), any(), any(), any()))
+                                .thenReturn(org.springframework.data.domain.Page.empty());
+
+                mockMvc.perform(get("/api/produtos/pesquisa-avancada")
+                                .param("descricao", "Croissant")
+                                .param("categoria", "Folhados")
+                                .param("sabor", "Chocolate")
+                                .param("tamanho", "UN")
+                                .param("lancamento", "true")
                                 .with(csrf()))
                                 .andExpect(status().isOk());
         }
@@ -280,14 +364,25 @@ class ProdutoControllerTest extends BaseControllerTest {
 
         @Test
         void testList_Descricao() throws Exception {
-                // Test filtering by description
-                when(produtoService.pesquisarPelaDescricao(any(), any()))
+                when(produtoService.pesquisar(any(), any(), any(), any(), any(), any()))
                                 .thenReturn(org.springframework.data.domain.Page.empty());
 
                 mockMvc.perform(get("/api/produtos/pesquisa-avancada")
                                 .param("descricao", "Teste")
                                 .with(csrf()))
                                 .andExpect(status().isOk());
+        }
+
+        @Test
+        void testDeletar_MensagemSucesso() throws Exception {
+                Produto produto = new Produto();
+                produto.setId(1);
+                when(produtoService.obterPorId(1)).thenReturn(Optional.of(produto));
+
+                mockMvc.perform(delete("/api/produtos/1")
+                                .with(csrf()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.mensagem").value("Produto deletado com sucesso."));
         }
 
         @Test
@@ -320,5 +415,69 @@ class ProdutoControllerTest extends BaseControllerTest {
                                 .param("sort", "descricao")
                                 .with(csrf()))
                                 .andExpect(status().isOk());
+        }
+
+        @Test
+        void testEnriquecerCardapio() throws Exception {
+                io.github.hvogel.clientes.rest.dto.PadariaEnriquecerResultadoDTO resultado =
+                                io.github.hvogel.clientes.rest.dto.PadariaEnriquecerResultadoDTO.builder()
+                                                .solicitados(5)
+                                                .inseridos(5)
+                                                .restantesNoCatalogo(10)
+                                                .descricoes(java.util.List.of("Pizza calabresa"))
+                                                .mensagem("Cardápio enriquecido com 5 produto(s).")
+                                                .build();
+                when(padariaCardapioService.enriquecer(5, false)).thenReturn(resultado);
+
+                mockMvc.perform(post("/api/produtos/enriquecer-cardapio")
+                                .param("quantidade", "5")
+                                .param("atualizarImagens", "false")
+                                .with(csrf()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.inseridos").value(5))
+                                .andExpect(jsonPath("$.solicitados").value(5))
+                                .andExpect(jsonPath("$.mensagem").value("Cardápio enriquecido com 5 produto(s)."));
+        }
+
+        @Test
+        void testEnriquecerCardapio_QuantidadeDefault() throws Exception {
+                io.github.hvogel.clientes.rest.dto.PadariaEnriquecerResultadoDTO resultado =
+                                io.github.hvogel.clientes.rest.dto.PadariaEnriquecerResultadoDTO.builder()
+                                                .solicitados(10)
+                                                .inseridos(0)
+                                                .mensagem("Nenhum produto novo para inserir: o cardápio já está completo.")
+                                                .build();
+                when(padariaCardapioService.enriquecer(10, false)).thenReturn(resultado);
+
+                mockMvc.perform(post("/api/produtos/enriquecer-cardapio")
+                                .with(csrf()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.inseridos").value(0));
+        }
+
+        @Test
+        void testSalvar_ComLancamento() throws Exception {
+                ProdutoDTO dto = new ProdutoDTO();
+                dto.setDescricao("Mini pizza mussarela");
+                dto.setCategoria("Pizzas");
+                dto.setTamanho("UN");
+                dto.setSabor("Mussarela");
+                dto.setPreco(new BigDecimal("10.90"));
+                dto.setEstoque(48);
+                dto.setLancamento(true);
+
+                when(produtoService.salvar(any(Produto.class))).thenAnswer(invocation -> {
+                        Produto p = invocation.getArgument(0);
+                        p.setId(22);
+                        return p;
+                });
+
+                mockMvc.perform(post("/api/produtos")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(dto)))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.id").value(22))
+                                .andExpect(jsonPath("$.lancamento").value(true));
         }
 }

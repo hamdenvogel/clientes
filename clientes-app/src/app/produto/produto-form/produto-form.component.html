@@ -1,1 +1,279 @@
-<p>produto-form works!</p>
+<div class="crud-page crud-form crud-page--raised crud-page--compact crud-page--fit-screen crud-page--produto-form">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Cadastro de Produtos da Padaria</h4>
+        <h4 class="subheading">Pães, salgados, bolos e doces com galeria de fotos.</h4>
+        <p class="text-muted">Informe os dados e anexe fotos impressionantes do produto.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <form #produtoForm="ngForm" (ngSubmit)="onSubmit()" aria-label="Formulario de cadastro de produto" novalidate>
+      <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+      <div class="row">
+        <div class="col-md-12">
+          <div class="crud-badge">
+            Cardápio da padaria — várias fotos por produto.
+          </div>
+        </div>
+      </div>
+
+      <div class="row crud-form-top-grid">
+        <div class="col-lg-8">
+          <div class="row" *ngIf="produto.id">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="produtoId">Código:</label>
+                <input type="text" id="produtoId" [ngModel]="produto.id" name="id" class="form-control" disabled="true" />
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-8">
+              <div class="form-group">
+                <label for="produtoDescricao">Descrição: *</label>
+                <input type="text" class="form-control" maxlength="255"
+                  id="produtoDescricao" [(ngModel)]="produto.descricao" name="descricao" required aria-required="true" />
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-group">
+                <label for="produtoCategoria">Categoria:</label>
+                <input type="text" class="form-control" maxlength="50"
+                  id="produtoCategoria" [(ngModel)]="produto.categoria" name="categoria"
+                  placeholder="Pães, Salgados, Bolos..." list="produtoCategoriasSugestao" />
+                <datalist id="produtoCategoriasSugestao">
+                  <option *ngFor="let cat of categoriasSugestao" [value]="cat"></option>
+                </datalist>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-3">
+              <div class="form-group">
+                <label for="produtoTamanho">Tamanho / Unidade:</label>
+                <input type="text" class="form-control" maxlength="10"
+                  id="produtoTamanho" [(ngModel)]="produto.tamanho" name="tamanho"
+                  placeholder="UN, PCT, FATIA..." list="produtoTamanhosSugestao" />
+                <datalist id="produtoTamanhosSugestao">
+                  <option *ngFor="let tam of tamanhosSugestao" [value]="tam"></option>
+                </datalist>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-group">
+                <label for="produtoSabor">Sabor:</label>
+                <input type="text" class="form-control" maxlength="100"
+                  id="produtoSabor" [(ngModel)]="produto.sabor" name="sabor" />
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-group">
+                <label for="produtoPreco">Preço: *</label>
+                <input type="number" class="form-control" step="0.01" min="0"
+                  id="produtoPreco" [(ngModel)]="produto.preco" name="preco" required aria-required="true" />
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-group">
+                <label for="produtoEstoque">Estoque:</label>
+                <input type="number" class="form-control" step="1" min="0"
+                  id="produtoEstoque" [(ngModel)]="produto.estoque" name="estoque" />
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="produtoStatus">Disponibilidade *</label>
+                <select id="produtoStatus" class="form-select" name="status"
+                  [ngModel]="produto.status || 'DISPONIVEL'"
+                  (ngModelChange)="onStatusChange($event)" required>
+                  <option *ngFor="let op of statusOpcoes" [ngValue]="op.value">{{ op.label }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-6" *ngIf="exigeDataEstreia">
+              <div class="form-group">
+                <label for="produtoDataEstreia">Data e hora da estreia *</label>
+                <input type="datetime-local" id="produtoDataEstreia" class="form-control"
+                  name="dataEstreia" [(ngModel)]="dataEstreiaLocal" required />
+                <small class="text-muted">Será bem destacado no cardápio até a liberação.</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="produto-form-novidade" [class.is-on]="produto.lancamento">
+            <div class="form-check mb-0">
+              <input type="checkbox" class="form-check-input" id="produtoLancamento"
+                [(ngModel)]="produto.lancamento" name="lancamento" />
+              <label class="form-check-label" for="produtoLancamento">
+                Marcar como <strong>lançamento / novidade</strong> do cardápio
+              </label>
+            </div>
+            <span class="produto-form-novidade__preview" *ngIf="produto.lancamento">
+              <i class="fas fa-star" aria-hidden="true"></i> Novidade
+            </span>
+          </div>
+
+          <div class="produto-form-tags">
+            <div class="produto-form-novidade" [class.is-on]="produto.favorito">
+              <div class="form-check mb-0">
+                <input type="checkbox" class="form-check-input" id="produtoFavorito"
+                  [(ngModel)]="produto.favorito" name="favorito" />
+                <label class="form-check-label" for="produtoFavorito">
+                  <strong>Favorito</strong> da casa
+                </label>
+              </div>
+              <span class="produto-form-novidade__preview" *ngIf="produto.favorito">
+                <i class="fas fa-heart" aria-hidden="true"></i> Favorito
+              </span>
+            </div>
+            <div class="produto-form-novidade" [class.is-on]="produto.gourmet">
+              <div class="form-check mb-0">
+                <input type="checkbox" class="form-check-input" id="produtoGourmet"
+                  [(ngModel)]="produto.gourmet" name="gourmet" />
+                <label class="form-check-label" for="produtoGourmet">
+                  Linha <strong>gourmet</strong>
+                </label>
+              </div>
+              <span class="produto-form-novidade__preview" *ngIf="produto.gourmet">
+                <i class="fas fa-crown" aria-hidden="true"></i> Gourmet
+              </span>
+            </div>
+            <div class="produto-form-novidade" [class.is-on]="produto.sobremesaEspecial">
+              <div class="form-check mb-0">
+                <input type="checkbox" class="form-check-input" id="produtoSobremesa"
+                  [(ngModel)]="produto.sobremesaEspecial" name="sobremesaEspecial" />
+                <label class="form-check-label" for="produtoSobremesa">
+                  <strong>Sobremesa especial</strong>
+                </label>
+              </div>
+              <span class="produto-form-novidade__preview" *ngIf="produto.sobremesaEspecial">
+                <i class="fas fa-ice-cream" aria-hidden="true"></i> Especial
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="crud-photo-panel">
+            <div class="form-group crud-photo-preview">
+              <label>Foto principal (preview)</label>
+              <img class="crud-photo crud-photo--clickable"
+                   [src]="previewPrincipal || fotoNotFound"
+                   alt="Preview da foto do produto"
+                   role="button"
+                   tabindex="0"
+                   title="Clique para escolher arquivos"
+                   (click)="inputFile.click()"
+                   (keydown.enter)="inputFile.click()"
+                   (keydown.space)="inputFile.click(); $event.preventDefault()" />
+            </div>
+
+            <div class="crud-photo-tools crud-photo-tools--side">
+              <input type="file" name="file" id="produtoFotoFile" #inputFile
+                     class="form-control-file crud-file-input"
+                     accept="image/png,image/jpeg,image/webp"
+                     multiple (change)="selectFiles($event)" />
+              <label class="btn btn-primary crud-file-button" for="produtoFotoFile">
+                <i class="fas fa-upload"></i>
+                Escolher arquivo(s)
+              </label>
+              <small class="crud-file-name">{{ getSelectedFileName() }}</small>
+              <small class="text-muted d-block mt-1">
+                JPG/PNG/WEBP, até <strong>5 MB</strong> cada.
+                No cadastro novo, o envio ocorre após salvar.
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="produto-pending mt-3" *ngIf="pendingPreviews.length && !id">
+        <label class="mb-2 d-block">Pré-visualização (pendente de salvamento)</label>
+        <div class="produto-gallery">
+          <div class="produto-gallery__item produto-gallery__item--pending"
+               *ngFor="let item of pendingPreviews; let i = index">
+            <button type="button" class="produto-gallery__open"
+                    (click)="abrirPreviewLocal(item.url)"
+                    [attr.aria-label]="'Ampliar ' + item.file.name">
+              <img [src]="item.url" [alt]="item.file.name" />
+            </button>
+            <div class="produto-gallery__meta">
+              <span class="badge badge-secondary text-truncate" [title]="item.file.name">{{ item.file.name }}</span>
+              <button type="button" class="btn btn-sm btn-danger" (click)="removerPendente(i)">
+                Remover
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="produto-gallery mt-3" *ngIf="imagens?.length">
+        <label class="mb-2 d-block">Galeria salva</label>
+        <div class="produto-gallery__item" *ngFor="let img of imagens">
+          <button type="button" class="produto-gallery__open"
+                  *ngIf="img.previewUrl"
+                  (click)="abrirPreviewLocal(img.previewUrl)"
+                  [attr.aria-label]="'Ampliar ' + img.fileName">
+            <img [src]="img.previewUrl" [alt]="img.fileName" />
+          </button>
+          <div class="produto-gallery__meta">
+            <span class="badge badge-info" *ngIf="img.principal">Principal</span>
+            <button type="button" class="btn btn-sm btn-primary" *ngIf="!img.principal" (click)="tornarPrincipal(img)">
+              Tornar principal
+            </button>
+            <button type="button" class="btn btn-sm btn-danger" (click)="removerImagem(img)">
+              Remover
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-12 crud-actions">
+          <button type="submit" class="btn btn-success" *ngIf="!produto.id">
+            <i class="fa fa-save"></i> Salvar
+          </button>
+
+          <button type="submit" class="btn btn-primary" *ngIf="produto.id">
+            <i class="fa fa-sync-alt"></i> Atualizar
+          </button>
+
+          <button type="button" class="btn btn-warning ml-1" (click)="apagar()">
+            <i class="fa fa-eraser"></i> Limpar
+          </button>
+
+          <button type="button" class="btn btn-danger ml-1" (click)="voltarParaListagem()">
+            <i class="fa fa-arrow-alt-circle-left"></i> Voltar
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="produto-preview-lightbox"
+       *ngIf="lightboxUrl"
+       (click)="fecharPreview()"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Preview ampliado da foto">
+    <div class="produto-preview-lightbox__panel" (click)="$event.stopPropagation()">
+      <button type="button" class="produto-preview-lightbox__close" aria-label="Fechar" (click)="fecharPreview()">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+      <img [src]="lightboxUrl" alt="Preview ampliado" />
+    </div>
+  </div>
+</div>

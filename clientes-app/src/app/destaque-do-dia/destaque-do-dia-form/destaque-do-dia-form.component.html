@@ -1,0 +1,98 @@
+<div class="crud-page crud-form crud-page--raised crud-page--compact">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>{{ id ? 'Editar' : 'Cadastrar' }} Destaque do Dia</h4>
+        <h4 class="subheading">Até 3 destaques por data — vitrine do dia civil.</h4>
+        <p class="text-muted">Não confundir com o Prato do Dia (promoção semanal fixa).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <form #destaqueForm="ngForm" (ngSubmit)="onSubmit()" novalidate>
+      <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+      <div class="row">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="destaqueData">Data *</label>
+            <input type="date" id="destaqueData" class="form-control" name="dataDestaque"
+              [(ngModel)]="destaque.dataDestaque" required />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="destaqueOrdem">Ordem (1–3) *</label>
+            <select id="destaqueOrdem" class="form-select" name="ordem" [(ngModel)]="destaque.ordem" required>
+              <option [ngValue]="1">1</option>
+              <option [ngValue]="2">2</option>
+              <option [ngValue]="3">3</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="destaqueAtivo">Status</label>
+            <select id="destaqueAtivo" class="form-select" name="ativo" [(ngModel)]="destaque.ativo">
+              <option [ngValue]="true">Ativo</option>
+              <option [ngValue]="false">Inativo</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-8">
+          <div class="form-group">
+            <label for="destaqueTitulo">Título *</label>
+            <input type="text" id="destaqueTitulo" class="form-control" name="titulo" maxlength="120"
+              [(ngModel)]="destaque.titulo" required />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Produto selecionado</label>
+            <input type="text" class="form-control" [ngModel]="destaque.produtoDescricao || '—'" name="produtoDesc" disabled />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="destaqueDescricao">Descrição</label>
+        <input type="text" id="destaqueDescricao" class="form-control" name="descricao" maxlength="255"
+          [(ngModel)]="destaque.descricao" />
+      </div>
+
+      <div class="destaque-picker">
+        <div class="destaque-picker__header">
+          <h5>Escolha o produto *</h5>
+          <input type="text" class="form-control" placeholder="Filtrar produto..."
+            [(ngModel)]="filtroProduto" name="filtroProduto" />
+        </div>
+        <div class="destaque-picker__grid">
+          <button type="button" class="destaque-picker__item"
+            *ngFor="let p of produtosFiltrados"
+            [class.is-selected]="destaque.produtoId === p.id"
+            (click)="selecionarProduto(p)">
+            <img *ngIf="p.fotoUrl" [src]="p.fotoUrl" [alt]="p.descricao" />
+            <span *ngIf="!p.fotoUrl" class="destaque-picker__ph"><i class="fas fa-image"></i></span>
+            <strong>{{ p.descricao }}</strong>
+            <small>{{ p.categoria }} · {{ formatPreco(p.preco) }}</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="crud-actions mt-3">
+        <button type="submit" class="btn btn-success" [disabled]="!destaqueForm.form.valid">
+          <i class="fa fa-save"></i> Salvar
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="voltar()">Voltar</button>
+      </div>
+    </form>
+  </div>
+</div>

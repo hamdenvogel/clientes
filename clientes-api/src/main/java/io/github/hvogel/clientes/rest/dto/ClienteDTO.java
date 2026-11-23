@@ -33,6 +33,8 @@ public class ClienteDTO {
 	private String uf;	
 	
 	private String cidade;
+
+	private Long usuarioId;
 	
 	private InfoResponseDTO infoResponseDTO;
 	
@@ -119,6 +121,14 @@ public class ClienteDTO {
 
 	public void setCidade(String cidade) {
 		this.cidade = cidade;
+	}
+
+	public Long getUsuarioId() {
+		return usuarioId;
+	}
+
+	public void setUsuarioId(Long usuarioId) {
+		this.usuarioId = usuarioId;
 	}
 
 	public InfoResponseDTO getInfoResponseDTO() {

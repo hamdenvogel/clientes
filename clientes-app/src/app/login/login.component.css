@@ -5,9 +5,10 @@
   justify-content: center;
   padding: 16px 20px 20px;
   background:
-	radial-gradient(circle at top left, rgba(37, 99, 235, 0.28), transparent 35%),
-	radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.24), transparent 30%),
-	linear-gradient(135deg, #0f172a 0%, #16233f 45%, #1e3a8a 100%);
+    radial-gradient(circle at 12% 18%, rgba(251, 191, 36, 0.08), transparent 28%),
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.28), transparent 35%),
+    radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.24), transparent 30%),
+    linear-gradient(135deg, #0f172a 0%, #16233f 45%, #1e3a8a 100%);
 }
 
 .login-shell {
@@ -25,79 +26,185 @@
 }
 
 .login-brand-panel {
-  padding: 56px;
+  position: relative;
+  padding: 48px 44px 42px;
   color: #f8fafc;
-  background:
-	linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
-	linear-gradient(160deg, #0f172a 0%, #172554 100%);
+  background: linear-gradient(160deg, #0f172a 0%, #172554 100%);
   display: flex;
   flex-direction: column;
   justify-content: center;
+  overflow: hidden;
+}
+
+.login-brand-panel__media {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-rows: 1.1fr 0.9fr;
+  gap: 0;
+  opacity: 0.34;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.login-brand-panel__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.92) contrast(1.02);
+}
+
+.login-brand-panel__media img:nth-child(1) {
+  grid-row: 1 / 3;
+}
+
+.login-brand-panel__media img:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.login-brand-panel__media img:nth-child(3) {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.login-brand-panel__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, rgba(8, 18, 38, 0.88) 0%, rgba(15, 35, 90, 0.72) 48%, rgba(15, 23, 42, 0.55) 100%),
+    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.14), transparent 28%);
+  pointer-events: none;
+}
+
+.login-brand-panel__glow {
+  position: absolute;
+  inset: auto -40px -60px auto;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.18), transparent 68%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.login-brand-panel__steam {
+  position: absolute;
+  width: 2px;
+  height: 42px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.0), rgba(248, 250, 252, 0.35), rgba(248, 250, 252, 0));
+  opacity: 0.45;
+  pointer-events: none;
+  animation: loginSteam 3.8s ease-in-out infinite;
+}
+
+.login-brand-panel__steam--1 { right: 72px; top: 58px; animation-delay: 0s; }
+.login-brand-panel__steam--2 { right: 88px; top: 48px; height: 34px; animation-delay: 0.7s; opacity: 0.3; }
+.login-brand-panel__steam--3 { right: 104px; top: 62px; height: 28px; animation-delay: 1.3s; opacity: 0.22; }
+
+@keyframes loginSteam {
+  0%, 100% { transform: translateY(0) scaleY(1); opacity: 0.2; }
+  50% { transform: translateY(-10px) scaleY(1.15); opacity: 0.55; }
 }
 
 .login-brand-panel__badge {
+  position: relative;
+  z-index: 1;
   width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 16px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #dbeafe;
-  background: rgba(59, 130, 246, 0.18);
-  border: 1px solid rgba(191, 219, 254, 0.18);
+  color: #fef3c7;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  backdrop-filter: blur(8px);
 }
 
 .login-brand-panel__logo-wrap {
-  margin-bottom: 16px;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 12px;
 }
 
 .login-brand-panel__logo {
   width: min(280px, 100%);
   height: auto;
-}
-
-.login-brand-panel__title {
-  margin-bottom: 12px;
-  font-size: 3.1rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  filter: drop-shadow(0 8px 24px rgba(15, 23, 42, 0.35));
 }
 
 .login-brand-panel__subtitle {
-  max-width: 520px;
-  margin-bottom: 32px;
+  position: relative;
+  z-index: 1;
+  max-width: 440px;
+  margin: 0 0 22px;
   color: rgba(226, 232, 240, 0.92);
-  font-size: 1.05rem;
-  line-height: 1.75;
+  font-size: 1.02rem;
+  line-height: 1.7;
 }
 
-.login-brand-panel__highlights {
+.login-brand-panel__gallery {
+  position: relative;
+  z-index: 1;
   display: grid;
-  gap: 14px;
+  grid-template-columns: 1.2fr 0.9fr 0.9fr;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
-.login-highlight {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
+.login-gallery-card {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.28);
+  aspect-ratio: 4 / 3;
+  animation: loginGalleryFloat 7s ease-in-out infinite;
 }
 
-.login-highlight i {
-  width: 42px;
-  height: 42px;
+.login-gallery-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.login-gallery-card:hover img {
+  transform: scale(1.05);
+}
+
+.login-gallery-card--a { animation-delay: 0s; }
+.login-gallery-card--b { animation-delay: 0.8s; }
+.login-gallery-card--c { animation-delay: 1.5s; }
+
+@keyframes loginGalleryFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.login-brand-panel__footnote {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  background: rgba(96, 165, 250, 0.18);
-  color: #93c5fd;
+  gap: 10px;
+  margin: 18px 0 0;
+  color: rgba(226, 232, 240, 0.82);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.login-brand-panel__footnote i {
+  color: #fbbf24;
 }
 
 .login-form-panel {
@@ -270,8 +377,12 @@
 	padding-right: 20px;
   }
 
-  .login-brand-panel__title {
-	font-size: 2.3rem;
+  .login-brand-panel__gallery {
+	grid-template-columns: 1fr 1fr;
+  }
+
+  .login-gallery-card--c {
+	display: none;
   }
 
   .login-card__header h2 {
@@ -293,17 +404,14 @@
     padding: 28px;
   }
 
-  .login-brand-panel__title {
-    font-size: 2.4rem;
-  }
-
   .login-brand-panel__subtitle {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     line-height: 1.55;
   }
 
-  .login-highlight {
-    padding: 12px 14px;
+  .login-brand-panel__gallery {
+    gap: 8px;
   }
 }
+
 

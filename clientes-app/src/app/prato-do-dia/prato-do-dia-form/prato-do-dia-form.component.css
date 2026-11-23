@@ -1,0 +1,194 @@
+.prato-produto-picker {
+  margin: 1rem 0 1.5rem;
+  padding: 1rem 1.1rem 1.15rem;
+  border-radius: 16px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+}
+
+.prato-produto-picker__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.prato-produto-picker__header h5 {
+  margin: 0 0 0.2rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.prato-produto-selecionado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+}
+
+.prato-produto-selecionado__main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.prato-produto-selecionado.is-empty {
+  color: #64748B;
+  background: #F1F5F9;
+  border-color: #E2E8F0;
+}
+
+.prato-produto-thumb {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #E2E8F0, #F8FAFC);
+  border: 1px solid #CBD5E1;
+  color: #64748B;
+  font-size: 1.1rem;
+}
+
+.prato-produto-selecionado .prato-produto-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  border-color: #93C5FD;
+  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.12);
+}
+
+.prato-produto-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.prato-produto-lista {
+  max-height: 360px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-right: 0.15rem;
+}
+
+.prato-produto-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.prato-produto-item .prato-produto-item__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.prato-produto-item.is-selected .prato-produto-thumb {
+  border-color: #1D4ED8;
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
+}
+
+.prato-produto-item:hover {
+  border-color: #93C5FD;
+  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.08);
+}
+
+.prato-produto-item.is-selected {
+  border-color: #1D4ED8;
+  background: #EFF6FF;
+  box-shadow: 0 0 0 1px #1D4ED8 inset;
+}
+
+.prato-produto-item.is-disabled-look {
+  opacity: 0.78;
+}
+
+.prato-produto-item__name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.prato-produto-item__name small,
+.prato-produto-item__meta small {
+  color: #64748B;
+}
+
+.prato-produto-item__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  max-width: 45%;
+}
+
+.prato-produto-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #E2E8F0;
+  color: #334155;
+}
+
+.prato-produto-status.is-ok {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.prato-produto-status.is-warn {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.prato-preview-price {
+  margin-top: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+  border: 1px solid #A7F3D0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 160px;
+}
+
+.prato-preview-price__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #047857;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.prato-preview-price strong {
+  font-size: 1.35rem;
+  color: #065F46;
+}
+
+.prato-preview-price small {
+  color: #64748B;
+  text-decoration: line-through;
+}

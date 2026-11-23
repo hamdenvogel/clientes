@@ -9,57 +9,58 @@ import org.junit.jupiter.api.Test;
 
 class ProdutoTest {
 
-    @Test
-    void testGettersAndSetters() {
-        Produto p = new Produto();
-        Integer id = 1;
-        String descricao = "Desc";
-        BigDecimal preco = BigDecimal.ONE;
-        String marca = "Marca";
-        String modelo = "Modelo";
-        Integer anoFab = 2020;
-        Integer anoMod = 2021;
+	@Test
+	void testGettersAndSetters() {
+		Produto p = new Produto();
+		Integer id = 1;
+		String descricao = "Pizza Calabresa";
+		String categoria = "Pizza";
+		String tamanho = "G";
+		String sabor = "Calabresa";
+		BigDecimal preco = BigDecimal.TEN;
+		Integer estoque = 15;
 
-        p.setId(id);
-        p.setDescricao(descricao);
-        p.setPreco(preco);
-        p.setMarca(marca);
-        p.setModelo(modelo);
-        p.setAnoFabricacao(anoFab);
-        p.setAnoModelo(anoMod);
+		p.setId(id);
+		p.setDescricao(descricao);
+		p.setCategoria(categoria);
+		p.setTamanho(tamanho);
+		p.setSabor(sabor);
+		p.setPreco(preco);
+		p.setEstoque(estoque);
+		p.setLancamento(true);
 
-        assertEquals(id, p.getId());
-        assertEquals(descricao, p.getDescricao());
-        assertEquals(preco, p.getPreco());
-        assertEquals(marca, p.getMarca());
-        assertEquals(modelo, p.getModelo());
-        assertEquals(anoFab, p.getAnoFabricacao());
-        assertEquals(anoMod, p.getAnoModelo());
-    }
+		assertEquals(id, p.getId());
+		assertEquals(descricao, p.getDescricao());
+		assertEquals(categoria, p.getCategoria());
+		assertEquals(tamanho, p.getTamanho());
+		assertEquals(sabor, p.getSabor());
+		assertEquals(preco, p.getPreco());
+		assertEquals(estoque, p.getEstoque());
+		assertEquals(Boolean.TRUE, p.getLancamento());
+	}
 
-    @Test
-    void testEqualsAndHashCode() {
-        Produto p1 = new Produto();
-        p1.setId(1);
-        p1.setDescricao("A");
+	@Test
+	void testEqualsAndHashCode() {
+		Produto p1 = new Produto();
+		p1.setId(1);
+		p1.setDescricao("A");
 
-        Produto p2 = new Produto();
-        p2.setId(1);
-        p2.setDescricao("A");
+		Produto p2 = new Produto();
+		p2.setId(1);
+		p2.setDescricao("A");
 
-        assertEquals(p1, p2);
-        assertEquals(p1.hashCode(), p2.hashCode());
+		assertEquals(p1, p2);
+		assertEquals(p1.hashCode(), p2.hashCode());
 
-        p2.setId(2);
-        assertNotEquals(p1, p2);
+		p2.setId(2);
+		assertNotEquals(p1, p2);
 
-        p2.setId(1);
-        p2.setDescricao("B");
-        assertEquals(p1, p2); // Mesmo ID = objetos iguais
+		p2.setId(1);
+		p2.setDescricao("B");
+		assertEquals(p1, p2);
 
-        p2.setDescricao("A");
-        p2.setPreco(BigDecimal.TEN);
-        // p1 preco is null, mas mesmo ID = objetos iguais
-        assertEquals(p1, p2);
-    }
+		p2.setDescricao("A");
+		p2.setPreco(BigDecimal.TEN);
+		assertEquals(p1, p2);
+	}
 }

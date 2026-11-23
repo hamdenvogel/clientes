@@ -79,7 +79,7 @@
         </div>
 
         <div class="row">
-          <div class="col-md-6">
+          <div class="col-md-4">
               <div class="form-group">
                       <label for="clientePix">PIX:</label>
                   <input type="text" class="form-control" maxlength="50"
@@ -87,11 +87,21 @@
               </div>
           </div>
 
-          <div class="col-md-6">
+          <div class="col-md-4">
               <div class="form-group">
                   <label for="clienteCep">CEP:</label>
                 <input type="text" class="form-control" maxlength="9"
                     id="clienteCep" [(ngModel)]="cliente.cep" (ngModelChange)="onCepChange($event)" name="cep" #cep />
+              </div>
+          </div>
+
+          <div class="col-md-4">
+              <div class="form-group">
+                  <label for="clienteUsuarioId">ID do usuário (login)</label>
+                  <input type="number" class="form-control" id="clienteUsuarioId"
+                    [(ngModel)]="cliente.usuarioId" name="usuarioId" min="1"
+                    placeholder="Opcional — ID do usuário vinculado" />
+                  <small class="text-muted">Vincule o cliente ao usuário logado para ele ver as próprias encomendas.</small>
               </div>
           </div>
       </div>

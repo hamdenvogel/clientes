@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import io.github.hvogel.clientes.criteria.SearchCriteria;
 import io.github.hvogel.clientes.enums.SearchOperation;
 import io.github.hvogel.clientes.model.entity.Produto;
+import io.github.hvogel.clientes.model.repository.ProdutoImagemRepository;
 import io.github.hvogel.clientes.model.repository.ProdutosRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,6 +34,9 @@ class ProdutoServiceImplTest {
     @Mock
     private ProdutosRepository repository;
 
+    @Mock
+    private ProdutoImagemRepository produtoImagemRepository;
+
     @InjectMocks
     private ProdutoServiceImpl service;
 
@@ -40,6 +44,10 @@ class ProdutoServiceImplTest {
     void testSalvar_Success() {
         Produto produto = new Produto();
         produto.setDescricao("produto teste");
+        produto.setCategoria("Pizza");
+        produto.setTamanho("G");
+        produto.setSabor("Calabresa");
+        produto.setEstoque(10);
 
         when(repository.findByDescricao(anyString())).thenReturn(Optional.empty());
         when(repository.save(any(Produto.class))).thenReturn(produto);
@@ -48,6 +56,22 @@ class ProdutoServiceImplTest {
 
         assertNotNull(result);
         assertEquals("Produto teste", produto.getDescricao()); // Capitalization check
+        assertEquals(Integer.valueOf(10), produto.getEstoque());
+        verify(repository).save(produto);
+    }
+
+    @Test
+    void testSalvar_EstoqueNullViraZero() {
+        Produto produto = new Produto();
+        produto.setDescricao("produto sem estoque");
+        produto.setEstoque(null);
+
+        when(repository.findByDescricao(anyString())).thenReturn(Optional.empty());
+        when(repository.save(any(Produto.class))).thenReturn(produto);
+
+        service.salvar(produto);
+
+        assertEquals(Integer.valueOf(0), produto.getEstoque());
         verify(repository).save(produto);
     }
 
@@ -140,6 +164,50 @@ class ProdutoServiceImplTest {
 
         Page<Produto> result = service.pesquisarPelaDescricao("Produto", pageable);
         assertEquals(1, result.getTotalElements());
+    }
+
+    @Test
+    void testPesquisar_ComDescricaoECategoria() {
+        Page<Produto> page = new PageImpl<>(Arrays.asList(new Produto()));
+        Pageable pageable = PageRequest.of(0, 10);
+        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+
+        Page<Produto> result = service.pesquisar("Pizza", "Salgada", pageable);
+        assertEquals(1, result.getTotalElements());
+        verify(repository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void testPesquisar_ComFiltrosCompletos() {
+        Page<Produto> page = new PageImpl<>(Arrays.asList(new Produto()));
+        Pageable pageable = PageRequest.of(0, 10);
+        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+
+        Page<Produto> result = service.pesquisar("Croissant", "Folhados", "Chocolate", "UN", true, pageable);
+        assertEquals(1, result.getTotalElements());
+        verify(repository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void testPesquisar_SomenteLancamento() {
+        Page<Produto> page = new PageImpl<>(Arrays.asList(new Produto()));
+        Pageable pageable = PageRequest.of(0, 10);
+        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+
+        Page<Produto> result = service.pesquisar(null, null, null, null, false, pageable);
+        assertEquals(1, result.getTotalElements());
+        verify(repository).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void testPesquisar_SemFiltros() {
+        Page<Produto> page = new PageImpl<>(Arrays.asList(new Produto()));
+        Pageable pageable = PageRequest.of(0, 10);
+        when(repository.findAll(pageable)).thenReturn(page);
+
+        Page<Produto> result = service.pesquisar("  ", "", pageable);
+        assertEquals(1, result.getTotalElements());
+        verify(repository).findAll(pageable);
     }
 
     @Test

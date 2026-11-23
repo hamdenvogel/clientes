@@ -109,7 +109,12 @@ public class WebSecurityConfig {
             .requestMatchers(HttpMethod.GET, "/api/info/**").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/doc/**").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/grafico/grafico-status-atendimento-por-periodo").permitAll()
-            .requestMatchers("/api/clientes/**", "/api/servicos-prestados/**", "/api/prestador/**", "/api/pacote/**")
+            // Dashboard pode consultar o total; CRUD de usuários fica bloqueado.
+            .requestMatchers(HttpMethod.GET, "/api/usuarios/totalUsuarios").authenticated()
+            .requestMatchers("/api/usuarios", "/api/usuarios/**").denyAll()
+            .requestMatchers("/api/clientes/**", "/api/servicos-prestados/**", "/api/prestador/**", "/api/pacote/**",
+                "/api/produtos/**", "/api/pratos-do-dia/**", "/api/destaques-do-dia/**", "/api/encomendas/**",
+                "/api/cobrancas/**", "/api/entregas/**", "/api/brindes/**")
             .authenticated()
             .anyRequest().authenticated());
 

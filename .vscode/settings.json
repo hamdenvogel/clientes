@@ -1,0 +1,59 @@
+{
+    "angular.log": "verbose",
+    "angular.experimental-ivy": false,
+    "angular.ngdk": "clientes-app/node_modules/@angular/language-service",
+    "typescript.tsdk": "clientes-app/node_modules/typescript/lib",
+    "typescript.enablePromptUseWorkspaceTsdk": true,
+    "typescript.tsserver.useSyntaxServer": "never",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.import.maven.enabled": true,
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-21",
+            "path": "C:\\Program Files (x86)\\jdk-21.0.7",
+            "default": true
+        },
+        {
+            "name": "JavaSE-25",
+            "path": "C:\\Program Files (x86)\\jdk-25.0.2"
+        }
+    ],
+    "java.jdt.ls.java.home": "C:\\Program Files (x86)\\jdk-21.0.7",
+    "maven.executable.path": "C:\\apache-maven-3.9.6\\bin\\mvn.cmd",
+    "maven.terminal.customEnv": [
+        {
+            "environmentVariable": "JAVA_HOME",
+            "value": "C:\\Program Files (x86)\\jdk-21.0.7"
+        }
+    ],
+    "java.maxConcurrentBuilds": 1,
+    "java.autobuild.enabled": true,
+    "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx2G -Xms256m",
+    "java.debug.settings.onBuildFailureProceed": "always",
+    "java.debug.settings.console": "integratedTerminal",
+    "java.import.exclusions": [
+        "**/bin/**",
+        "**/target/**",
+        "**/node_modules/**"
+    ],
+    "java.compile.nullAnalysis.mode": "automatic",
+    "java.dependency.packagePresentation": "hierarchical",
+    "spring-boot.ls.java.home": "C:\\Program Files (x86)\\jdk-21.0.7",
+    "files.watcherExclude": {
+        "**/node_modules/**": true,
+        "**/target/**": true,
+        "**/bin/**": true,
+        "**/dist/**": true,
+        "**/.angular/**": true,
+        "**/.git/objects/**": true
+    },
+    "files.exclude": {
+        "**/bin": true,
+        "**/target": true
+    },
+    "search.exclude": {
+        "**/bin": true,
+        "**/target": true,
+        "**/node_modules": true
+    }
+}

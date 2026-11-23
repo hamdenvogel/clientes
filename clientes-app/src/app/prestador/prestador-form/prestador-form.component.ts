@@ -2,7 +2,7 @@ import { ValidadorService } from './../../validador.service';
 import { ProfissaoService } from './../../profissao.service';
 import { PrestadorService } from './../../prestador.service';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import GoogleCaptchaService from 'src/app/google-captcha.service';
+import { GoogleCaptchaService } from 'src/app/google-captcha.service';
 import { GoogleCaptcha } from 'src/app/googleCaptcha';
 import { NotificationService } from '../../notification.service';
 import { ActivatedRoute, Params, Router } from '@angular/router';

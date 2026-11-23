@@ -62,6 +62,10 @@ public class Cliente implements Serializable {
 	@Column(name = "cidade", length = 200)
 	private String cidade;
 
+	/** Usuário do sistema vinculado (para “minhas encomendas”). */
+	@Column(name = "usuario_id")
+	private Long usuarioId;
+
 	@Transient
 	private String captcha;
 
@@ -143,6 +147,14 @@ public class Cliente implements Serializable {
 
 	public void setCidade(String cidade) {
 		this.cidade = cidade;
+	}
+
+	public Long getUsuarioId() {
+		return usuarioId;
+	}
+
+	public void setUsuarioId(Long usuarioId) {
+		this.usuarioId = usuarioId;
 	}
 
 	public String getCaptcha() {

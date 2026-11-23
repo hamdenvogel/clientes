@@ -146,6 +146,7 @@ public class ClienteController {
 			cliente.setEndereco(clienteAtualizado.getEndereco());
 			cliente.setPix(clienteAtualizado.getPix());
 			cliente.setUf(clienteAtualizado.getUf());
+			cliente.setUsuarioId(clienteAtualizado.getUsuarioId());
 			cliente.setCaptcha(captcha);
 			clienteService.atualizar(cliente);
 			return InfoResponseDTO.builder()

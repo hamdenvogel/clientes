@@ -1,160 +1,406 @@
 <div class="dashboard-page">
 
-  <!-- ══ HERO PREMIUM ══ -->
+  <!-- ══ HERO ══ -->
   <section class="dashboard-hero">
-    <span class="hero-orb hero-orb--1"></span>
-    <span class="hero-orb hero-orb--2"></span>
-    <span class="hero-orb hero-orb--3"></span>
+    <div class="dashboard-hero__photos" aria-hidden="true">
+      <img src="assets/padaria/pao-de-queijo.jpg" alt="" />
+      <img src="assets/padaria/croissant.jpg" alt="" />
+      <img src="assets/padaria/bolo-chocolate.jpg" alt="" />
+    </div>
+    <span class="dashboard-hero__veil" aria-hidden="true"></span>
+    <span class="hero-orb hero-orb--1" aria-hidden="true"></span>
 
     <div class="dashboard-hero__content">
-      <span class="dashboard-badge">
-        <span class="dashboard-badge__dot"></span>
-        Painel principal
-      </span>
-      <img class="dashboard-brand" src="assets/logo-clientes-mais.svg" alt="Clientes Mais+" />
-      <h1>Visão geral do <span class="hero-accent">sistema</span></h1>
-      <p>
-        Acompanhe o desempenho do sistema, indicadores operacionais e navegue rapidamente
-        pelas principais áreas da aplicação.
-      </p>
-    </div>
-
-    <div class="dashboard-hero__meta">
-      <div class="dashboard-meta-card">
-        <i class="fas fa-code-branch dashboard-meta-card__icon"></i>
-        <span>Versão</span>
-        <strong>{{ versionApp || '2.0' }}</strong>
+      <div class="dashboard-hero__topline">
+        <span class="dashboard-badge">
+          <span class="dashboard-badge__dot"></span>
+          Painel administrativo
+        </span>
+        <span class="dashboard-hero__version">v{{ versionApp || '2.0' }}</span>
       </div>
-      <div class="dashboard-meta-card">
-        <i class="fas fa-user-circle dashboard-meta-card__icon"></i>
-        <span>Autor</span>
-        <strong>{{ authorApp || 'HVogel' }}</strong>
+      <div class="dashboard-hero__main">
+        <img class="dashboard-brand" src="assets/logo-clientes-mais.svg" alt="Clientes Mais+" />
+        <div class="dashboard-hero__copy">
+          <h1>Operação da <span class="hero-accent">padaria</span> em um só lugar</h1>
+          <p>Clientes, cardápio, produtos e encomendas — visão completa da operação.</p>
+        </div>
+      </div>
+      <div class="dashboard-hero__cta">
+        <a class="btn btn-primary btn-premium" routerLink="/encomenda/lista">
+          <i class="fas fa-clipboard-list" aria-hidden="true"></i> Encomendas
+        </a>
+        <a class="btn btn-light btn-premium btn-premium--light" routerLink="/cardapio">
+          <i class="fas fa-utensils" aria-hidden="true"></i> Cardápio
+        </a>
+        <a class="btn btn-light btn-premium btn-premium--light" routerLink="/encomenda/form">
+          <i class="fas fa-plus" aria-hidden="true"></i> Nova encomenda
+        </a>
       </div>
     </div>
   </section>
 
   <!-- ══ KPI CARDS ══ -->
-  <section class="stats-grid">
-    <a class="stat-card stat-card--blue stat-card--link" style="--delay:.05s" routerLink="/clientes/lista" title="Abrir clientes">
-      <div class="stat-card__icon"><i class="fas fa-users"></i></div>
+  <section class="stats-grid stats-grid--6" aria-label="Indicadores do sistema">
+    <a class="stat-card stat-card--indigo" routerLink="/encomenda/lista" title="Abrir encomendas">
+      <div class="stat-card__icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></div>
+      <div class="stat-card__body">
+        <span>Encomendas</span>
+        <strong>{{ totalEncomendas || 0 }}</strong>
+      </div>
+    </a>
+
+    <a class="stat-card stat-card--blue" routerLink="/clientes/lista" title="Abrir clientes">
+      <div class="stat-card__icon"><i class="fas fa-users" aria-hidden="true"></i></div>
       <div class="stat-card__body">
         <span>Clientes</span>
         <strong>{{ totalClientesCadastrados || 0 }}</strong>
       </div>
-      <div class="stat-card__bg-circle"></div>
     </a>
 
-    <a class="stat-card stat-card--pink stat-card--link" style="--delay:.12s" routerLink="/servicos-prestados/lista" title="Abrir serviços prestados">
-      <div class="stat-card__icon"><i class="fas fa-briefcase"></i></div>
+    <a class="stat-card stat-card--violet" routerLink="/produto/lista" title="Abrir produtos da padaria">
+      <div class="stat-card__icon"><i class="fas fa-box-open" aria-hidden="true"></i></div>
       <div class="stat-card__body">
-        <span>Serviços</span>
-        <strong>{{ totalServicosCadastrados || 0 }}</strong>
+        <span>Produtos</span>
+        <strong>{{ totalProdutosCadastrados || 0 }}</strong>
       </div>
-      <div class="stat-card__bg-circle"></div>
     </a>
 
-    <a class="stat-card stat-card--green stat-card--link" style="--delay:.19s" routerLink="/prestador/lista" title="Abrir prestadores">
-      <div class="stat-card__icon"><i class="fas fa-user-tie"></i></div>
+    <a class="stat-card stat-card--green" routerLink="/prestador/lista" title="Abrir prestadores">
+      <div class="stat-card__icon"><i class="fas fa-user-tie" aria-hidden="true"></i></div>
       <div class="stat-card__body">
         <span>Prestadores</span>
         <strong>{{ totalPrestadoresCadastrados || 0 }}</strong>
       </div>
-      <div class="stat-card__bg-circle"></div>
     </a>
 
-    <a class="stat-card stat-card--amber stat-card--link" style="--delay:.26s" routerLink="/usuarios/lista" title="Abrir usuários">
-      <div class="stat-card__icon"><i class="fas fa-user-shield"></i></div>
+    <a class="stat-card stat-card--pink" routerLink="/servicos-prestados/lista" title="Abrir serviços">
+      <div class="stat-card__icon"><i class="fas fa-briefcase" aria-hidden="true"></i></div>
+      <div class="stat-card__body">
+        <span>Serviços</span>
+        <strong>{{ totalServicosCadastrados || 0 }}</strong>
+      </div>
+    </a>
+
+    <div class="stat-card stat-card--amber" title="CRUD de usuários bloqueado">
+      <div class="stat-card__icon"><i class="fas fa-user-shield" aria-hidden="true"></i></div>
       <div class="stat-card__body">
         <span>Usuários</span>
         <strong>{{ totalUsuariosCadastrados || 0 }}</strong>
       </div>
-      <div class="stat-card__bg-circle"></div>
-    </a>
-
-    <a class="stat-card stat-card--violet stat-card--link" style="--delay:.33s" routerLink="/pacote/lista" title="Abrir pacotes">
-      <div class="stat-card__icon"><i class="fas fa-cubes"></i></div>
-      <div class="stat-card__body">
-        <span>Pacotes</span>
-        <strong>{{ totalPacotesCadastrados || 0 }}</strong>
-      </div>
-      <div class="stat-card__bg-circle"></div>
-    </a>
+    </div>
   </section>
 
-  <!-- ══ DASHBOARD GRID ══ -->
-  <section class="dashboard-grid">
+  <!-- ══ ENCOMENDAS (somente totais — detalhe na lista) ══ -->
+  <section class="dashboard-panel dashboard-panel--tinted home-encomendas">
+    <div class="dashboard-panel__accent dashboard-panel__accent--indigo"></div>
+    <div class="dashboard-panel__header">
+      <div>
+        <h2>Encomendas e cobranças</h2>
+        <p>Resumo operacional — a fila completa fica em Encomendas.</p>
+      </div>
+      <div class="home-encomendas__header-actions">
+        <a class="btn btn-success btn-sm" routerLink="/encomenda/form">
+          <i class="fas fa-plus" aria-hidden="true"></i> Nova
+        </a>
+        <a class="btn btn-primary btn-sm" routerLink="/encomenda/lista">
+          Ver todas
+        </a>
+      </div>
+    </div>
 
-    <article class="dashboard-panel dashboard-panel--wide">
+    <div class="home-encomendas__body">
+      <div class="home-encomendas__kpis" *ngIf="!carregandoEncomendas">
+        <div class="home-enc-kpi home-enc-kpi--flow">
+          <span>Em andamento</span>
+          <strong>{{ encomendasEmAndamento }}</strong>
+        </div>
+        <div class="home-enc-kpi home-enc-kpi--closed">
+          <span>Fechadas</span>
+          <strong>{{ encomendasFechadas }}</strong>
+        </div>
+        <div class="home-enc-kpi home-enc-kpi--warn">
+          <span>A receber</span>
+          <strong>{{ cobrancasPendentes }}</strong>
+        </div>
+        <div class="home-enc-kpi home-enc-kpi--ok">
+          <span>Pagas</span>
+          <strong>{{ cobrancasPagas }}</strong>
+        </div>
+        <div class="home-enc-kpi home-enc-kpi--money">
+          <span>Valor total</span>
+          <strong>{{ formatPreco(valorEncomendas) || 'R$ 0,00' }}</strong>
+        </div>
+      </div>
+
+      <div class="home-encomendas__cta" *ngIf="carregandoEncomendas">
+        <div class="home-encomendas__cta-main">
+          <span class="home-encomendas__cta-icon" aria-hidden="true">
+            <span class="spinner-border spinner-border-sm"></span>
+          </span>
+          <div>
+            <strong>Atualizando totais...</strong>
+            <p>Buscando encomendas e cobranças.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-encomendas__cta home-encomendas__cta--empty"
+        *ngIf="!carregandoEncomendas && !(totalEncomendas > 0)">
+        <div class="home-encomendas__cta-main">
+          <span class="home-encomendas__cta-icon" aria-hidden="true">
+            <i class="fas fa-clipboard-list"></i>
+          </span>
+          <div>
+            <strong>Nenhuma encomenda ainda</strong>
+            <p>Crie o primeiro pedido para iniciar a operação.</p>
+          </div>
+        </div>
+        <a class="home-encomendas__cta-btn home-encomendas__cta-btn--ok" routerLink="/encomenda/form">
+          Criar a primeira <i class="fas fa-plus" aria-hidden="true"></i>
+        </a>
+      </div>
+
+      <a class="home-encomendas__cta home-encomendas__cta--link"
+        *ngIf="!carregandoEncomendas && totalEncomendas > 0"
+        routerLink="/encomenda/lista">
+        <div class="home-encomendas__cta-main">
+          <span class="home-encomendas__cta-icon" aria-hidden="true">
+            <i class="fas fa-clipboard-list"></i>
+          </span>
+          <div>
+            <strong>
+              {{ totalEncomendas }} encomenda{{ totalEncomendas === 1 ? '' : 's' }}
+            </strong>
+            <p>
+              Fila e cobranças na lista completa
+              <span class="home-encomendas__pill" *ngIf="cobrancasPendentes > 0">
+                {{ cobrancasPendentes }} a receber
+              </span>
+            </p>
+          </div>
+        </div>
+        <span class="home-encomendas__cta-btn">
+          Abrir lista <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ══ PAINÉIS ══ -->
+  <section class="dashboard-grid">
+    <article class="dashboard-panel dashboard-panel--tinted">
       <div class="dashboard-panel__accent dashboard-panel__accent--indigo"></div>
       <div class="dashboard-panel__header">
         <div>
           <h2>Acesso rápido</h2>
-          <p>Atalhos para as áreas mais utilizadas.</p>
+          <p>Atalhos das áreas mais usadas.</p>
         </div>
       </div>
 
       <div class="quick-actions">
+        <a class="quick-action quick-action--indigo" routerLink="/encomenda/lista">
+          <span class="quick-action__icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+          <span>Encomendas</span>
+        </a>
         <a class="quick-action quick-action--blue" routerLink="/clientes">
-          <span class="quick-action__icon"><i class="fas fa-address-book"></i></span>
+          <span class="quick-action__icon"><i class="fas fa-address-book" aria-hidden="true"></i></span>
           <span>Clientes</span>
         </a>
+        <a class="quick-action quick-action--amber" routerLink="/cardapio">
+          <span class="quick-action__icon"><i class="fas fa-utensils" aria-hidden="true"></i></span>
+          <span>Cardápio</span>
+        </a>
+        <a class="quick-action quick-action--violet" routerLink="/produto/lista">
+          <span class="quick-action__icon"><i class="fas fa-box-open" aria-hidden="true"></i></span>
+          <span>Produtos</span>
+        </a>
         <a class="quick-action quick-action--green" routerLink="/prestador">
-          <span class="quick-action__icon"><i class="fas fa-user-ninja"></i></span>
+          <span class="quick-action__icon"><i class="fas fa-user-ninja" aria-hidden="true"></i></span>
           <span>Prestadores</span>
         </a>
-        <a class="quick-action quick-action--indigo" routerLink="/usuarios">
-          <span class="quick-action__icon"><i class="fas fa-user-cog"></i></span>
-          <span>Usuários</span>
-        </a>
-        <a class="quick-action quick-action--amber" routerLink="/servicos-prestados">
-          <span class="quick-action__icon"><i class="fas fa-clipboard-list"></i></span>
-          <span>Serviços prestados</span>
-        </a>
-        <a class="quick-action quick-action--violet" routerLink="/pacote">
-          <span class="quick-action__icon"><i class="fas fa-box-open"></i></span>
-          <span>Pacotes</span>
-        </a>
         <a class="quick-action quick-action--blue" routerLink="/graficos">
-          <span class="quick-action__icon"><i class="fas fa-chart-bar"></i></span>
+          <span class="quick-action__icon"><i class="fas fa-chart-bar" aria-hidden="true"></i></span>
           <span>Gráficos</span>
         </a>
       </div>
-
-      <div class="welcome-card">
-        <span class="welcome-card__badge">Resumo</span>
-        <h3>Gestão centralizada e inteligente</h3>
-        <p>
-          Organize clientes, acompanhe serviços e visualize indicadores importantes do negócio
-          em um só painel.
-        </p>
-        <a class="btn btn-primary btn-premium" routerLink="/sistema-info">
-          Saiba mais <i class="fas fa-arrow-right"></i>
-        </a>
-      </div>
     </article>
 
-    <article class="dashboard-panel charts-cta">
+    <article class="dashboard-panel dashboard-panel--tinted charts-cta">
       <div class="dashboard-panel__accent dashboard-panel__accent--blue"></div>
       <div class="dashboard-panel__header">
         <div>
-          <h2>Gráficos do sistema</h2>
-          <p>Indicadores detalhados em uma página dedicada.</p>
+          <h2>Gráficos</h2>
+          <p>Indicadores da operação.</p>
         </div>
-        <span class="panel-badge panel-badge--blue"><i class="fas fa-chart-line"></i> Análise</span>
+        <span class="panel-badge panel-badge--blue"><i class="fas fa-chart-line" aria-hidden="true"></i> Análise</span>
       </div>
 
       <ul class="charts-cta__list">
-        <li><i class="fas fa-chart-line"></i> Status de atendimento por período</li>
-        <li><i class="fas fa-chart-pie"></i> Distribuição por status</li>
-        <li><i class="fas fa-percentage"></i> Percentual de atendimentos</li>
-        <li><i class="fas fa-chart-bar"></i> Tipos de serviço por período</li>
+        <li><i class="fas fa-chart-line" aria-hidden="true"></i> Status de atendimento</li>
+        <li><i class="fas fa-chart-pie" aria-hidden="true"></i> Distribuição por status</li>
+        <li><i class="fas fa-bread-slice" aria-hidden="true"></i> Produtos por categoria</li>
       </ul>
 
       <a class="btn btn-primary btn-premium" routerLink="/graficos">
-        Ver gráficos <i class="fas fa-arrow-right"></i>
+        Ver gráficos <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </a>
     </article>
+  </section>
 
+  <!-- ══ PRATO DO DIA ══ -->
+  <section class="dashboard-panel home-prato home-prato--rich" *ngIf="pratoHoje && !pratoHoje.vagaDisponivel">
+    <div class="dashboard-panel__accent dashboard-panel__accent--amber"></div>
+    <div class="home-prato__inner">
+      <div class="home-prato__media">
+        <img *ngIf="pratoHoje.fotoUrl" [src]="pratoHoje.fotoUrl" [alt]="pratoHoje.produtoDescricao || pratoHoje.titulo" />
+        <span *ngIf="!pratoHoje.fotoUrl" class="home-prato__placeholder" aria-hidden="true">
+          <i class="fas fa-utensils"></i>
+        </span>
+      </div>
+      <div class="home-prato__copy">
+        <span class="home-prato__eyebrow">
+          <i class="fas fa-star" aria-hidden="true"></i>
+          Prato do Dia · {{ pratoHoje.diaSemanaLabel }}
+        </span>
+        <h2>{{ pratoHoje.titulo }}</h2>
+        <p *ngIf="pratoHoje.descricao">{{ pratoHoje.descricao }}</p>
+        <p class="home-prato__produto">
+          {{ pratoHoje.produtoDescricao }}
+          <span *ngIf="pratoHoje.produtoCategoria"> · {{ pratoHoje.produtoCategoria }}</span>
+        </p>
+      </div>
+      <div class="home-prato__deal">
+        <span class="home-prato__off">−{{ pratoHoje.descontoPercentual }}%</span>
+        <span class="home-prato__old" *ngIf="pratoHoje.precoOriginal != null">{{ formatPreco(pratoHoje.precoOriginal) }}</span>
+        <strong>{{ formatPreco(pratoHoje.precoComDesconto) }}</strong>
+        <a class="btn btn-primary btn-sm" routerLink="/cardapio">Ver no cardápio</a>
+        <a class="btn btn-warning btn-sm" [routerLink]="['/prato-do-dia/form', pratoHoje.id]">
+          <i class="fa fa-exchange-alt" aria-hidden="true"></i> Alterar prato
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="dashboard-panel home-prato home-prato--vaga" *ngIf="pratoHoje?.vagaDisponivel">
+    <div class="dashboard-panel__accent dashboard-panel__accent--amber"></div>
+    <div class="home-prato__inner">
+      <div class="home-prato__copy">
+        <span class="home-prato__eyebrow">
+          <i class="fas fa-calendar-day" aria-hidden="true"></i>
+          {{ pratoHoje.diaSemanaLabel }} · vaga disponível
+        </span>
+        <h2>Dia disponível para o prato do dia</h2>
+        <p>{{ pratoHoje.mensagemVaga || 'Escolha outro produto para este dia.' }}</p>
+      </div>
+      <div class="home-prato__deal">
+        <a class="btn btn-warning btn-sm" [routerLink]="['/prato-do-dia/form', pratoHoje.id]">
+          <i class="fa fa-exchange-alt" aria-hidden="true"></i> Trocar produto deste dia
+        </a>
+        <a class="btn btn-outline-secondary btn-sm" routerLink="/prato-do-dia/lista">Ver semana</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ DESTAQUES DO DIA ══ -->
+  <section class="dashboard-panel dashboard-panel--tinted home-lancamentos" *ngIf="destaquesHoje.length">
+    <div class="dashboard-panel__accent dashboard-panel__accent--amber"></div>
+    <div class="dashboard-panel__header">
+      <div>
+        <h2>Destaques de hoje</h2>
+        <p>Vitrine por data — independente do Prato do Dia.</p>
+      </div>
+      <a class="btn btn-primary btn-sm" routerLink="/destaque-do-dia/lista">
+        <i class="fas fa-bullhorn" aria-hidden="true"></i> Gerenciar
+      </a>
+    </div>
+    <div class="home-lancamentos__grid">
+      <a class="home-lancamento-card" *ngFor="let item of destaquesHoje"
+        [routerLink]="['/destaque-do-dia/form', item.id]">
+        <div class="home-lancamento-card__media">
+          <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="item.titulo" />
+          <span *ngIf="!item.fotoUrl" class="home-lancamento-card__placeholder">
+            <i class="fas fa-image" aria-hidden="true"></i>
+          </span>
+          <span class="home-lancamento-card__badge">#{{ item.ordem }}</span>
+        </div>
+        <div class="home-lancamento-card__body">
+          <strong>{{ item.titulo }}</strong>
+          <span *ngIf="item.produtoDescricao">{{ item.produtoDescricao }}</span>
+          <em>{{ formatPreco(item.produtoPreco) }}</em>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ══ FAVORITOS ══ -->
+  <section class="dashboard-panel dashboard-panel--tinted home-lancamentos" *ngIf="favoritosHome.length">
+    <div class="dashboard-panel__accent dashboard-panel__accent--amber"></div>
+    <div class="dashboard-panel__header">
+      <div>
+        <h2>Favoritos da casa</h2>
+        <p>Produtos marcados como favorito no cadastro.</p>
+      </div>
+      <a class="btn btn-primary btn-sm" routerLink="/cardapio">Ver cardápio</a>
+    </div>
+    <div class="home-lancamentos__grid">
+      <a class="home-lancamento-card" *ngFor="let item of favoritosHome"
+        [routerLink]="['/produto/form', item.id]">
+        <div class="home-lancamento-card__media">
+          <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="item.descricao" />
+          <span *ngIf="!item.fotoUrl" class="home-lancamento-card__placeholder">
+            <i class="fas fa-heart" aria-hidden="true"></i>
+          </span>
+          <span class="home-lancamento-card__badge">Favorito</span>
+        </div>
+        <div class="home-lancamento-card__body">
+          <strong>{{ item.descricao }}</strong>
+          <span *ngIf="item.categoria">{{ item.categoria }}</span>
+          <em>{{ formatPreco(item.preco) }}</em>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ══ LANÇAMENTOS ══ -->
+  <section class="dashboard-panel dashboard-panel--tinted home-lancamentos">
+    <div class="dashboard-panel__accent dashboard-panel__accent--amber"></div>
+    <div class="dashboard-panel__header">
+      <div>
+        <h2>Lançamentos da padaria</h2>
+        <p>Novidades do cardápio, com foto e preço.</p>
+      </div>
+      <a class="btn btn-primary btn-sm" routerLink="/cardapio">
+        <i class="fas fa-utensils" aria-hidden="true"></i> Ver cardápio
+      </a>
+    </div>
+
+    <div *ngIf="carregandoLancamentos" class="home-lancamentos__empty text-muted">
+      Carregando lançamentos...
+    </div>
+
+    <div *ngIf="!carregandoLancamentos && !lancamentosDestaque.length" class="home-lancamentos__empty text-muted">
+      Nenhum lançamento ainda. Em <strong>Produtos</strong>, use <strong>Carregar lançamentos</strong>.
+    </div>
+
+    <div class="home-lancamentos__grid" *ngIf="lancamentosDestaque.length">
+      <a
+        class="home-lancamento-card"
+        *ngFor="let item of lancamentosDestaque"
+        [routerLink]="['/produto/form', item.id]"
+        [attr.title]="item.descricao">
+        <div class="home-lancamento-card__media">
+          <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="item.descricao" />
+          <span *ngIf="!item.fotoUrl" class="home-lancamento-card__placeholder">
+            <i class="fas fa-image" aria-hidden="true"></i>
+          </span>
+          <span class="home-lancamento-card__badge" *ngIf="item.lancamento">Novidade</span>
+        </div>
+        <div class="home-lancamento-card__body">
+          <strong>{{ item.descricao }}</strong>
+          <span *ngIf="item.categoria">{{ item.categoria }}</span>
+          <em>{{ formatPreco(item.preco) }}</em>
+        </div>
+      </a>
+    </div>
   </section>
 </div>
-

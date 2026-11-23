@@ -1,0 +1,178 @@
+<div class="crud-page crud-form crud-page--raised crud-page--compact prato-form-page">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>{{ id ? 'Editar' : 'Cadastrar' }} Prato do Dia</h4>
+        <h4 class="subheading">Destaque semanal de comida com desconto promocional.</h4>
+        <p class="text-muted">Ex.: Quarta-feira dia da pizza — bebidas não entram nesta promoção.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <form #pratoForm="ngForm" (ngSubmit)="onSubmit()" novalidate aria-label="Formulario de prato do dia">
+      <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+      <div class="crud-badge mb-3">
+        Um cadastro por dia da semana · escolha o produto na lista abaixo.
+      </div>
+
+      <div class="row">
+        <div class="col-md-4" *ngIf="prato.id">
+          <div class="form-group">
+            <label for="pratoId">Código</label>
+            <input type="text" id="pratoId" class="form-control" [ngModel]="prato.id" name="id" disabled />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="pratoDia">Dia da semana *</label>
+            <select id="pratoDia" class="form-select" name="diaSemana" [(ngModel)]="prato.diaSemana" required>
+              <option *ngFor="let d of diasSemana" [ngValue]="d.value">{{ d.label }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="pratoDesconto">Desconto (%) *</label>
+            <input type="number" id="pratoDesconto" class="form-control" name="descontoPercentual"
+              [(ngModel)]="prato.descontoPercentual" min="0" max="100" step="0.5" required />
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-8">
+          <div class="form-group">
+            <label for="pratoTitulo">Título *</label>
+            <input type="text" id="pratoTitulo" class="form-control" name="titulo" maxlength="120"
+              [(ngModel)]="prato.titulo" required placeholder="Ex.: Quarta-feira: Dia da Pizza" />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="pratoAtivo">Status do destaque</label>
+            <select id="pratoAtivo" class="form-select" name="ativo" [(ngModel)]="prato.ativo">
+              <option [ngValue]="true">Ativo</option>
+              <option [ngValue]="false">Inativo</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-12">
+          <div class="form-group">
+            <label for="pratoDescricao">Descrição</label>
+            <input type="text" id="pratoDescricao" class="form-control" name="descricao" maxlength="255"
+              [(ngModel)]="prato.descricao" placeholder="Texto curto para o cardápio" />
+          </div>
+        </div>
+      </div>
+
+      <div class="prato-produto-picker">
+        <div class="prato-produto-picker__header">
+          <div>
+            <h5>Produto do destaque *</h5>
+            <p class="text-muted mb-0">
+              Clique em um item para trocar o produto — título e descrição são atualizados automaticamente.
+            </p>
+            <button
+              *ngIf="produtoSelecionado"
+              type="button"
+              class="btn btn-link btn-sm px-0"
+              (click)="sincronizarTextosComProduto()">
+              Atualizar título/descrição com o produto selecionado
+            </button>
+          </div>
+          <div class="prato-preview-price" *ngIf="precoPreview != null">
+            <span class="prato-preview-price__label">Preço com desconto</span>
+            <strong>{{ formatPreco(precoPreview) }}</strong>
+            <small *ngIf="produtoSelecionado">de {{ formatPreco(produtoSelecionado.preco) }}</small>
+          </div>
+        </div>
+
+        <div class="prato-produto-selecionado" *ngIf="produtoSelecionado; else semProduto">
+          <div class="prato-produto-selecionado__main">
+            <span class="prato-produto-thumb">
+              <img *ngIf="produtoSelecionado.fotoUrl" [src]="produtoSelecionado.fotoUrl"
+                [alt]="produtoSelecionado.descricao" />
+              <i *ngIf="!produtoSelecionado.fotoUrl" class="fas fa-utensils" aria-hidden="true"></i>
+            </span>
+            <div>
+              <strong>{{ produtoSelecionado.descricao }}</strong>
+              <span class="text-muted"> · {{ produtoSelecionado.categoria }}</span>
+              <span class="prato-produto-status"
+                [class.is-ok]="produtoOfertavel(produtoSelecionado)"
+                [class.is-warn]="!produtoOfertavel(produtoSelecionado)">
+                {{ statusLabel(produtoSelecionado) }}
+              </span>
+              <div class="small text-muted" *ngIf="estreiaMsg(produtoSelecionado)">{{ estreiaMsg(produtoSelecionado) }}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="limparProduto()">
+            Trocar / limpar
+          </button>
+        </div>
+        <ng-template #semProduto>
+          <div class="prato-produto-selecionado is-empty">
+            Nenhum produto selecionado — escolha abaixo.
+          </div>
+        </ng-template>
+
+        <div class="form-group mt-3 mb-2">
+          <label for="filtroProduto" class="sr-only">Filtrar produtos</label>
+          <input id="filtroProduto" type="text" class="form-control" name="filtroProduto"
+            [(ngModel)]="filtroProduto" placeholder="Buscar produto por nome, categoria ou sabor..." />
+        </div>
+
+        <div class="prato-produto-lista" role="listbox" aria-label="Lista de produtos de comida">
+          <button
+            type="button"
+            class="prato-produto-item"
+            *ngFor="let prod of produtosFiltrados"
+            role="option"
+            [attr.aria-selected]="isProdutoSelecionado(prod)"
+            [class.is-selected]="isProdutoSelecionado(prod)"
+            [class.is-disabled-look]="!produtoOfertavel(prod)"
+            (click)="selecionarProduto(prod)">
+            <span class="prato-produto-thumb">
+              <img *ngIf="prod.fotoUrl" [src]="prod.fotoUrl" [alt]="prod.descricao" loading="lazy" />
+              <i *ngIf="!prod.fotoUrl" class="fas fa-utensils" aria-hidden="true"></i>
+            </span>
+            <span class="prato-produto-item__name">
+              <strong>{{ prod.descricao }}</strong>
+              <small>{{ prod.categoria }} · {{ formatPreco(prod.preco) }}</small>
+            </span>
+            <span class="prato-produto-item__meta">
+              <span class="prato-produto-status"
+                [class.is-ok]="produtoOfertavel(prod)"
+                [class.is-warn]="!produtoOfertavel(prod)">
+                {{ statusLabel(prod) }}
+              </span>
+              <small *ngIf="estreiaMsg(prod)">{{ estreiaMsg(prod) }}</small>
+            </span>
+          </button>
+          <div class="text-muted py-3 text-center" *ngIf="!produtosFiltrados.length">
+            Nenhum produto de comida encontrado.
+          </div>
+        </div>
+      </div>
+
+      <input type="hidden" name="produtoId" [ngModel]="prato.produtoId" />
+
+      <div class="crud-actions">
+        <button type="submit" class="btn btn-success" [disabled]="pratoForm.invalid || !prato.produtoId">
+          <i class="fa fa-save" aria-hidden="true"></i> Salvar
+        </button>
+        <button type="button" class="btn btn-danger" (click)="voltarParaListagem()">
+          <i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 import { AuthGuard } from '../auth.guard';
+import { UsuariosBloqueadoGuard } from '../usuarios-bloqueado.guard';
 import { LayoutComponent } from '../layout/layout.component';
 import { UsuariosFormComponent } from './usuarios-form/usuarios-form.component';
 import { UsuariosListaComponent } from './usuarios-lista/usuarios-lista.component';
@@ -8,7 +9,7 @@ import { UsuariosListaComponent } from './usuarios-lista/usuarios-lista.componen
 const routes: Routes = [
   {
     path: 'usuarios',
-    canActivate: [AuthGuard],
+    canActivate: [AuthGuard, UsuariosBloqueadoGuard],
     component: LayoutComponent,
     children: [
       { path: 'form', component: UsuariosFormComponent },

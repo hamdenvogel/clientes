@@ -1,0 +1,397 @@
+<div class="crud-page crud-page--raised crud-page--compact cardapio-page">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Cardápio da Padaria</h4>
+        <h4 class="subheading">Menu profissional — fresco, visual e fácil de consultar.</h4>
+        <p class="text-muted">Pesquise, filtre por categoria e impressione com o cardápio do dia.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card cardapio-shell">
+    <div class="cardapio-toolbar no-print">
+      <div class="cardapio-search">
+        <label for="cardapioPesquisa" class="sr-only">Pesquisar no cardápio</label>
+        <i class="fas fa-search cardapio-search__icon" aria-hidden="true"></i>
+        <input
+          id="cardapioPesquisa"
+          type="text"
+          class="form-control"
+          placeholder="Buscar por nome, sabor ou categoria..."
+          [(ngModel)]="pesquisa"
+          (ngModelChange)="onPesquisar()" />
+      </div>
+      <div class="cardapio-toolbar__actions">
+        <button type="button" class="btn btn-warning" (click)="limparFiltros()" title="Limpar filtros">
+          <i class="fa fa-eraser" aria-hidden="true"></i> Limpar
+        </button>
+        <button type="button" class="btn btn-primary" (click)="carregar()" title="Atualizar cardápio">
+          <i class="fa fa-sync-alt" aria-hidden="true"></i> Atualizar
+        </button>
+        <button type="button" class="btn btn-info" (click)="imprimir()" title="Imprimir cardápio">
+          <i class="fa fa-print" aria-hidden="true"></i> Imprimir
+        </button>
+        <a class="btn btn-success" routerLink="/produto/lista">
+          <i class="fa fa-box-open" aria-hidden="true"></i> Produtos
+        </a>
+        <a class="btn btn-warning" routerLink="/prato-do-dia/lista">
+          <i class="fa fa-star" aria-hidden="true"></i> Prato do Dia
+        </a>
+        <a class="btn btn-info" routerLink="/destaque-do-dia/lista">
+          <i class="fa fa-bullhorn" aria-hidden="true"></i> Destaques
+        </a>
+        <a class="btn btn-secondary" routerLink="/encomenda/lista">
+          <i class="fa fa-clipboard-list" aria-hidden="true"></i> Encomendas
+        </a>
+        <a class="btn btn-danger" routerLink="/home">
+          <i class="fa fa-home" aria-hidden="true"></i> Voltar
+        </a>
+      </div>
+    </div>
+
+    <div class="cardapio-chips no-print" *ngIf="categorias.length" role="tablist" aria-label="Categorias do cardápio">
+      <button
+        type="button"
+        class="cardapio-chip"
+        [class.is-active]="!categoriaAtiva"
+        (click)="selecionarCategoria('')"
+        role="tab">
+        Todas
+      </button>
+      <button
+        type="button"
+        class="cardapio-chip"
+        *ngFor="let cat of categorias"
+        [class.is-active]="categoriaAtiva === cat"
+        (click)="selecionarCategoria(cat)"
+        role="tab">
+        <i class="fas" [ngClass]="iconeCategoria(cat)" aria-hidden="true"></i>
+        {{ cat }}
+      </button>
+    </div>
+
+    <article class="cardapio-board" aria-label="Cardápio impresso da padaria">
+      <header class="cardapio-masthead">
+        <div class="cardapio-masthead__ornament" aria-hidden="true">✦</div>
+        <p class="cardapio-masthead__eyebrow">Clientes Mais+ · Central das Padarias</p>
+        <h2 class="cardapio-masthead__title">Cardápio do Dia</h2>
+        <p class="cardapio-masthead__subtitle">
+          Pães quentinhos, salgados crocantes, doces artesanais e bebidas para acompanhar.
+        </p>
+        <div class="cardapio-masthead__stats" *ngIf="!loading">
+          <span><strong>{{ totalVisiveis }}</strong> itens</span>
+          <span *ngIf="totalLancamentos"><strong>{{ totalLancamentos }}</strong> novidades</span>
+          <span *ngIf="totalEstreias"><strong>{{ totalEstreias }}</strong> estreias</span>
+          <span *ngIf="categoriaAtiva">Categoria: <strong>{{ categoriaAtiva }}</strong></span>
+        </div>
+        <div class="cardapio-masthead__rule" aria-hidden="true"></div>
+      </header>
+
+      <aside class="prato-spotlight" *ngIf="pratoHoje && !pratoHojeVago" aria-label="Prato do dia de hoje">
+        <div class="prato-spotlight__glow" aria-hidden="true"></div>
+        <div class="prato-spotlight__badge">
+          <i class="fas fa-star" aria-hidden="true"></i>
+          Prato do Dia · {{ pratoHoje.diaSemanaLabel }}
+        </div>
+        <div class="prato-spotlight__layout">
+          <div class="prato-spotlight__media">
+            <img *ngIf="pratoHoje.fotoUrl" [src]="pratoHoje.fotoUrl" [alt]="pratoHoje.produtoDescricao || pratoHoje.titulo" />
+            <span *ngIf="!pratoHoje.fotoUrl" class="prato-spotlight__placeholder" aria-hidden="true">
+              <i class="fas fa-utensils"></i>
+            </span>
+          </div>
+          <div class="prato-spotlight__body">
+            <div class="prato-spotlight__copy">
+              <h3>{{ pratoHoje.titulo }}</h3>
+              <p *ngIf="pratoHoje.descricao">{{ pratoHoje.descricao }}</p>
+              <p class="prato-spotlight__produto">
+                <i class="fas fa-utensils" aria-hidden="true"></i>
+                {{ pratoHoje.produtoDescricao }}
+                <span *ngIf="pratoHoje.produtoCategoria">· {{ pratoHoje.produtoCategoria }}</span>
+              </p>
+            </div>
+            <div class="prato-spotlight__deal">
+              <span class="prato-spotlight__off">−{{ pratoHoje.descontoPercentual }}%</span>
+              <span class="prato-spotlight__old" *ngIf="pratoHoje.precoOriginal != null">
+                {{ formatPreco(pratoHoje.precoOriginal) }}
+              </span>
+              <strong class="prato-spotlight__now">{{ formatPreco(pratoHoje.precoComDesconto) }}</strong>
+              <a class="btn btn-warning btn-sm prato-spotlight__edit"
+                 [routerLink]="['/prato-do-dia/form', pratoHoje.id]"
+                 title="Trocar o produto deste dia">
+                <i class="fa fa-exchange-alt" aria-hidden="true"></i> Alterar este prato
+              </a>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="cardapio-vitrine" *ngIf="destaquesHoje.length" aria-label="Destaques do dia">
+        <header class="cardapio-vitrine__header">
+          <h3><i class="fas fa-bullhorn" aria-hidden="true"></i> Destaques de hoje</h3>
+          <a routerLink="/destaque-do-dia/lista">Gerenciar</a>
+        </header>
+        <div class="cardapio-vitrine__grid">
+          <article class="cardapio-vitrine__card" *ngFor="let d of destaquesHoje">
+            <img *ngIf="d.fotoUrl" [src]="d.fotoUrl" [alt]="d.titulo" />
+            <div>
+              <small>#{{ d.ordem }}</small>
+              <strong>{{ d.titulo }}</strong>
+              <span>{{ d.produtoDescricao }}</span>
+              <em>{{ formatPreco(d.produtoPreco) }}</em>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="cardapio-vitrine" *ngIf="favoritos.length || gourmets.length || sobremesasEspeciais.length"
+        aria-label="Vitrines da padaria">
+        <div class="cardapio-vitrine-strip" *ngIf="favoritos.length">
+          <h4><i class="fas fa-heart"></i> Favoritos</h4>
+          <div class="cardapio-vitrine__chips">
+            <span *ngFor="let p of favoritos">{{ p.descricao }}</span>
+          </div>
+        </div>
+        <div class="cardapio-vitrine-strip" *ngIf="gourmets.length">
+          <h4><i class="fas fa-crown"></i> Gourmet</h4>
+          <div class="cardapio-vitrine__chips">
+            <span *ngFor="let p of gourmets">{{ p.descricao }}</span>
+          </div>
+        </div>
+        <div class="cardapio-vitrine-strip" *ngIf="sobremesasEspeciais.length">
+          <h4><i class="fas fa-ice-cream"></i> Sobremesas especiais</h4>
+          <div class="cardapio-vitrine__chips">
+            <span *ngFor="let p of sobremesasEspeciais">{{ p.descricao }}</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="prato-spotlight prato-spotlight--vaga" *ngIf="pratoHoje && pratoHojeVago"
+        aria-label="Dia disponível para o prato do dia">
+        <div class="prato-spotlight__badge">
+          <i class="fas fa-calendar-day" aria-hidden="true"></i>
+          {{ pratoHoje.diaSemanaLabel }} · vaga disponível
+        </div>
+        <div class="prato-spotlight__layout">
+          <div class="prato-spotlight__media is-muted">
+            <img *ngIf="pratoHoje.fotoUrl" [src]="pratoHoje.fotoUrl" [alt]="pratoHoje.produtoDescricao || pratoHoje.titulo" />
+            <span *ngIf="!pratoHoje.fotoUrl" class="prato-spotlight__placeholder" aria-hidden="true">
+              <i class="fas fa-calendar-plus"></i>
+            </span>
+          </div>
+          <div class="prato-spotlight__body">
+            <div class="prato-spotlight__copy">
+              <h3>Dia disponível para o prato do dia</h3>
+              <p>{{ pratoHoje.mensagemVaga || 'O produto vinculado não está disponível para oferta agora.' }}</p>
+              <p class="prato-spotlight__produto" *ngIf="pratoHoje.produtoDescricao">
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                Cadastro: {{ pratoHoje.titulo }} · {{ pratoHoje.produtoDescricao }}
+                <span *ngIf="pratoHoje.produtoStatusLabel">({{ pratoHoje.produtoStatusLabel }})</span>
+              </p>
+              <p *ngIf="pratoHoje.produtoMensagemEstreia" class="prato-estreia-msg">
+                {{ pratoHoje.produtoMensagemEstreia }}
+              </p>
+            </div>
+            <a class="btn btn-warning" [routerLink]="['/prato-do-dia/form', pratoHoje.id]">
+              <i class="fa fa-exchange-alt" aria-hidden="true"></i> Escolher outro produto
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <div *ngIf="loading" class="cardapio-loading" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        Montando o cardápio...
+      </div>
+
+      <div *ngIf="!loading && !secoes.length" class="cardapio-empty">
+        <i class="fas fa-utensils" aria-hidden="true"></i>
+        <p>Nenhum item encontrado.</p>
+        <small>Ajuste a pesquisa ou cadastre produtos no menu Produtos.</small>
+      </div>
+
+      <div class="cardapio-columns" *ngIf="!loading && secoes.length">
+        <section class="cardapio-secao" *ngFor="let secao of secoes; let i = index" [style.--delay]="(i * 0.04) + 's'">
+          <header class="cardapio-secao__header">
+            <span class="cardapio-secao__icon" aria-hidden="true">
+              <i class="fas" [ngClass]="iconeCategoria(secao.categoria)"></i>
+            </span>
+            <div>
+              <h3>{{ secao.categoria }}</h3>
+              <p>{{ secao.itens.length }} opção(ões)</p>
+            </div>
+          </header>
+
+          <ul class="cardapio-lista">
+            <li
+              class="cardapio-item"
+              *ngFor="let item of secao.itens"
+              [class.is-novidade]="item.lancamento"
+              [class.is-estreia]="item.status === 'ESTREIA'"
+              [class.is-indisponivel]="!produtoOfertavel(item)"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="'Abrir destaque de ' + item.descricao"
+              (click)="abrirModal(item)"
+              (keydown.enter)="abrirModal(item)"
+              (keydown.space)="abrirModal(item); $event.preventDefault()">
+              <div class="cardapio-item__thumb">
+                <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="item.descricao" loading="lazy" />
+                <span *ngIf="!item.fotoUrl" class="cardapio-item__placeholder">
+                  <i class="fas fa-bread-slice" aria-hidden="true"></i>
+                </span>
+                <span class="cardapio-item__star" *ngIf="item.lancamento && item.status !== 'ESTREIA'" title="Novidade" aria-label="Novidade">
+                  <i class="fas fa-star" aria-hidden="true"></i>
+                </span>
+                <span class="cardapio-item__estreia-badge" *ngIf="item.status === 'ESTREIA'" title="Estreia">
+                  <i class="fas fa-rocket" aria-hidden="true"></i>
+                </span>
+              </div>
+
+              <div class="cardapio-item__body">
+                <div class="cardapio-item__row">
+                  <div class="cardapio-item__name">
+                    <strong>{{ item.descricao }}</strong>
+                    <span class="cardapio-item__novidade" *ngIf="item.lancamento && item.status !== 'ESTREIA'">Novidade</span>
+                    <span class="cardapio-item__estreia" *ngIf="item.status === 'ESTREIA'">Estreia</span>
+                    <span class="cardapio-item__status" *ngIf="item.status && item.status !== 'DISPONIVEL' && item.status !== 'ESTREIA'">
+                      {{ labelStatus(item) }}
+                    </span>
+                  </div>
+                  <span class="cardapio-item__leader" aria-hidden="true"></span>
+                  <div class="cardapio-item__preco">{{ formatPreco(item.preco) }}</div>
+                </div>
+                <p class="cardapio-item__desc" *ngIf="item.sabor || item.tamanho || msgEstreia(item)">
+                  <span *ngIf="item.sabor">{{ item.sabor }}</span>
+                  <span *ngIf="item.sabor && item.tamanho"> · </span>
+                  <span *ngIf="item.tamanho">{{ item.tamanho }}</span>
+                  <span class="cardapio-item__estreia-quando" *ngIf="msgEstreia(item)">
+                    <span *ngIf="item.sabor || item.tamanho"> · </span>{{ msgEstreia(item) }}
+                  </span>
+                </p>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <footer class="cardapio-footer">
+        <div class="cardapio-footer__rule" aria-hidden="true"></div>
+        <p>Fornecedor único do ecossistema de padarias · preços sujeitos à disponibilidade</p>
+      </footer>
+    </article>
+  </div>
+
+  <!-- Modal / spotlight do item -->
+  <div
+    class="cardapio-modal no-print"
+    *ngIf="modalAberto && modalProduto"
+    (click)="fecharModal()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'Destaque: ' + modalProduto.descricao">
+
+    <div
+      class="cardapio-modal__panel"
+      (click)="$event.stopPropagation()"
+      [class.is-enter]="!modalAnimando">
+
+      <button type="button" class="cardapio-modal__close" aria-label="Fechar" (click)="fecharModal()">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+
+      <button
+        type="button"
+        class="cardapio-modal__nav cardapio-modal__nav--prev"
+        (click)="modalAnterior()"
+        [disabled]="!podeModalAnterior"
+        aria-label="Item anterior">
+        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+      </button>
+
+      <button
+        type="button"
+        class="cardapio-modal__nav cardapio-modal__nav--next"
+        (click)="modalProximo()"
+        [disabled]="!podeModalProximo"
+        aria-label="Próximo item">
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      </button>
+
+      <div class="cardapio-modal__layout">
+        <div class="cardapio-modal__media">
+          <img
+            *ngIf="modalProduto.fotoUrl"
+            class="cardapio-modal__img"
+            [src]="modalProduto.fotoUrl"
+            [alt]="modalProduto.descricao" />
+          <div *ngIf="!modalProduto.fotoUrl" class="cardapio-modal__placeholder">
+            <i class="fas fa-image" aria-hidden="true"></i>
+            Sem foto
+          </div>
+          <span class="cardapio-modal__steam" aria-hidden="true"></span>
+          <span class="cardapio-modal__steam cardapio-modal__steam--2" aria-hidden="true"></span>
+        </div>
+
+        <div class="cardapio-modal__info">
+          <div class="cardapio-modal__tags">
+            <span class="cardapio-modal__categoria" *ngIf="modalProduto.categoria">
+              <i class="fas" [ngClass]="iconeCategoria(modalProduto.categoria)" aria-hidden="true"></i>
+              {{ modalProduto.categoria }}
+            </span>
+            <span class="cardapio-modal__novidade" *ngIf="modalProduto.lancamento && modalProduto.status !== 'ESTREIA'">
+              <i class="fas fa-star" aria-hidden="true"></i>
+              Novidade
+            </span>
+            <span class="cardapio-modal__estreia" *ngIf="modalProduto.status === 'ESTREIA'">
+              <i class="fas fa-rocket" aria-hidden="true"></i>
+              Estreia
+            </span>
+            <span class="cardapio-modal__status" *ngIf="modalProduto.status && modalProduto.status !== 'DISPONIVEL' && modalProduto.status !== 'ESTREIA'">
+              {{ labelStatus(modalProduto) }}
+            </span>
+          </div>
+
+          <h3 class="cardapio-modal__title">{{ modalProduto.descricao }}</h3>
+          <p class="cardapio-modal__estreia-msg" *ngIf="msgEstreia(modalProduto)">
+            {{ msgEstreia(modalProduto) }}
+          </p>
+          <p class="cardapio-modal__sabor" *ngIf="modalProduto.sabor">
+            Sabor: <strong>{{ modalProduto.sabor }}</strong>
+          </p>
+
+          <dl class="cardapio-modal__details">
+            <div>
+              <dt>Código</dt>
+              <dd>{{ modalProduto.id }}</dd>
+            </div>
+            <div>
+              <dt>Tamanho</dt>
+              <dd>{{ modalProduto.tamanho || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Preço</dt>
+              <dd class="cardapio-modal__preco">{{ formatPreco(modalProduto.preco) }}</dd>
+            </div>
+          </dl>
+
+          <div class="cardapio-modal__actions">
+            <button type="button" class="btn btn-outline-light" (click)="fecharModal()">
+              Fechar
+            </button>
+          </div>
+
+          <p class="cardapio-modal__counter">
+            {{ modalIndex + 1 }} / {{ itensVisiveis.length }}
+            <span>← → navegar · Esc fechar</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

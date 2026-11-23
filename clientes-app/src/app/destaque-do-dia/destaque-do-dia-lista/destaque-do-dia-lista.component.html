@@ -1,0 +1,64 @@
+<div class="crud-page crud-page--raised crud-page--compact">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Destaque do Dia</h4>
+        <h4 class="subheading">Vitrine por data civil (até 3 itens) — diferente do Prato do Dia.</h4>
+        <p class="text-muted">Use para campanhas do dia (ex.: sexta gourmet), sem vínculo com o dia da semana fixo.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="btn btn-success" (click)="novo()">
+        <i class="fa fa-plus" aria-hidden="true"></i> Novo destaque
+      </button>
+      <button type="button" class="btn btn-primary" (click)="carregar()">
+        <i class="fa fa-sync-alt" aria-hidden="true"></i> Atualizar
+      </button>
+      <a class="btn btn-outline-secondary" routerLink="/cardapio">Cardápio</a>
+      <a class="btn btn-outline-secondary" routerLink="/prato-do-dia/lista">Prato do Dia</a>
+    </div>
+
+    <div *ngIf="loading" class="alert alert-info" role="status">Carregando...</div>
+
+    <div *ngIf="!loading && !destaques.length" class="alert alert-warning">
+      Nenhum destaque cadastrado. Cadastre até 3 por data.
+    </div>
+
+    <div class="destaque-grid" *ngIf="!loading && destaques.length">
+      <article class="destaque-card" *ngFor="let item of destaques" [class.is-off]="item.ativo === false">
+        <div class="destaque-card__media">
+          <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="item.produtoDescricao || item.titulo" />
+          <span *ngIf="!item.fotoUrl" class="destaque-card__placeholder"><i class="fas fa-image"></i></span>
+          <span class="destaque-card__ordem">#{{ item.ordem }}</span>
+        </div>
+        <div class="destaque-card__body">
+          <small>{{ formatData(item.dataDestaque) }} · {{ item.ativo === false ? 'Inativo' : 'Ativo' }}</small>
+          <h5>{{ item.titulo }}</h5>
+          <p *ngIf="item.descricao">{{ item.descricao }}</p>
+          <p class="destaque-card__produto">
+            {{ item.produtoDescricao }}
+            <span *ngIf="item.produtoCategoria"> · {{ item.produtoCategoria }}</span>
+          </p>
+          <strong>{{ formatPreco(item.produtoPreco) }}</strong>
+        </div>
+        <div class="destaque-card__actions">
+          <button type="button" class="btn btn-sm btn-warning" (click)="editar(item.id)">
+            <i class="fa fa-edit"></i> Editar
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="deletar(item)">
+            <i class="fa fa-trash"></i>
+          </button>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,101 @@
+.brinde-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: min(280px, 100%);
+  color: #64748b;
+}
+
+.brinde-search .form-control {
+  border-radius: 999px;
+}
+
+.brinde-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.9rem;
+}
+
+.brinde-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.brinde-card.is-off {
+  opacity: 0.72;
+}
+
+.brinde-card__media {
+  position: relative;
+  height: 150px;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 2rem;
+}
+
+.brinde-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.brinde-card__badge,
+.brinde-card__free {
+  position: absolute;
+  top: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.15rem 0.45rem;
+}
+
+.brinde-card__badge {
+  left: 0.45rem;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.brinde-card__free {
+  right: 0.45rem;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.brinde-card__body {
+  padding: 0.7rem 0.8rem 0.35rem;
+  flex: 1;
+}
+
+.brinde-card__body strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+
+.brinde-card__body p {
+  margin: 0.25rem 0 0.35rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.35;
+  min-height: 2.1em;
+}
+
+.brinde-card__body small {
+  color: #475569;
+  font-weight: 600;
+}
+
+.brinde-card__actions {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.55rem 0.75rem 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}

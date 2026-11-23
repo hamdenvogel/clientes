@@ -19,7 +19,14 @@ public final class Messages {
     public static final String PRESTADOR_NAO_ENCONTRADO = "Prestador não encontrado.";
     public static final String USUARIO_NAO_ENCONTRADO = "Usuário não encontrado.";
     public static final String PRODUTO_NAO_ENCONTRADO = "Produto não encontrado.";
+    public static final String PRATO_DO_DIA_NAO_ENCONTRADO = "Prato do dia não encontrado.";
+    public static final String DESTAQUE_DO_DIA_NAO_ENCONTRADO = "Destaque do dia não encontrado.";
+    public static final String ENCOMENDA_NAO_ENCONTRADA = "Encomenda não encontrada.";
+    public static final String BRINDE_NAO_ENCONTRADO = "Brinde não encontrado.";
+    public static final String ENTREGA_NAO_ENCONTRADA = "Entrega não encontrada.";
+    public static final String COBRANCA_NAO_ENCONTRADA = "Cobrança não encontrada.";
     public static final String PACOTE_NAO_ENCONTRADO = "Pacote não encontrado.";
+
     public static final String PACOTE_INEXISTENTE = "Pacote Inexistente";
     public static final String SERVICO_NAO_ENCONTRADO = "Serviço não encontrado.";
     public static final String SERVICO_INEXISTENTE = "Serviço Inexistente.";

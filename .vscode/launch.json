@@ -1,0 +1,28 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "SistemaDeClientesApplication (dev)",
+            "request": "launch",
+            "mainClass": "io.github.hvogel.clientes.SistemaDeClientesApplication",
+            "projectName": "clientes-api",
+            "cwd": "${workspaceFolder}/clientes-api",
+            "console": "integratedTerminal",
+            "shortenCommandLine": "argfile",
+            "envFile": "${workspaceFolder}/clientes-api/.env",
+            "env": {
+                "SPRING_PROFILES_ACTIVE": "dev"
+            }
+        },
+        {
+            "type": "java",
+            "name": "Current File",
+            "request": "launch",
+            "mainClass": "${file}",
+            "cwd": "${workspaceFolder}/clientes-api",
+            "console": "integratedTerminal",
+            "shortenCommandLine": "argfile"
+        }
+    ]
+}

@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
 import io.github.hvogel.clientes.model.entity.Produto;
+import io.github.hvogel.clientes.model.repository.ProdutoImagemRepository;
 import io.github.hvogel.clientes.model.repository.ProdutosRepository;
 import io.github.hvogel.clientes.service.impl.ProdutoServiceImpl;
 
@@ -29,11 +30,14 @@ class ProdutoServiceTest {
     @Mock
     private ProdutosRepository repository;
 
+    @Mock
+    private ProdutoImagemRepository produtoImagemRepository;
+
     private ProdutoServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ProdutoServiceImpl(repository);
+        service = new ProdutoServiceImpl(repository, produtoImagemRepository);
     }
 
     @Test

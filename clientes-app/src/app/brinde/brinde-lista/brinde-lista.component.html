@@ -1,0 +1,68 @@
+<div class="crud-page crud-page--raised crud-page--compact">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Brindes</h4>
+        <h4 class="subheading">Itens grátis para acompanhar o pedido.</h4>
+        <p class="text-muted">Cadastre com foto e estoque. Associados só na geração da encomenda.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+    <div class="crud-actions mb-3 d-flex flex-wrap align-items-center justify-content-between">
+      <button type="button" class="btn btn-warning" (click)="novoCadastro()">
+        <i class="fa fa-plus" aria-hidden="true"></i> Novo brinde
+      </button>
+      <label class="brinde-search mb-0">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="text" class="form-control" [(ngModel)]="filtro" name="filtro"
+          placeholder="Buscar brinde..." />
+      </label>
+    </div>
+
+    <div *ngIf="loading" class="text-muted py-4">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Carregando brindes...
+    </div>
+
+    <div class="brinde-grid" *ngIf="!loading">
+      <article class="brinde-card" *ngFor="let b of filtrados" [class.is-off]="!b.ativo">
+        <div class="brinde-card__media">
+          <img *ngIf="b.fotoUrl" [src]="b.fotoUrl" [alt]="b.nome" />
+          <i *ngIf="!b.fotoUrl" class="fas fa-gift" aria-hidden="true"></i>
+          <span class="brinde-card__badge" *ngIf="!b.ativo">Inativo</span>
+          <span class="brinde-card__free">Grátis</span>
+        </div>
+        <div class="brinde-card__body">
+          <strong>{{ b.nome }}</strong>
+          <p>{{ b.descricao || 'Sem descrição' }}</p>
+          <small>Estoque: {{ b.estoque }}</small>
+        </div>
+        <div class="brinde-card__actions">
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(b.id)">
+            <i class="fa fa-edit"></i> Editar
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="openModal(templateExclusao, b.id)">
+            <i class="fa fa-trash"></i>
+          </button>
+        </div>
+      </article>
+      <div class="text-muted" *ngIf="!filtrados.length">Nenhum brinde encontrado.</div>
+    </div>
+  </div>
+</div>
+
+<ng-template #templateExclusao>
+  <div class="modal-body text-center">
+    <p>Excluir este brinde?</p>
+    <button type="button" class="btn btn-danger" (click)="confirmarExclusao()">Sim</button>
+    <button type="button" class="btn btn-secondary" (click)="modalRef.hide()">Não</button>
+  </div>
+</ng-template>

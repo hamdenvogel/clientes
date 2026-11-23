@@ -1,0 +1,498 @@
+<div class="crud-page crud-form crud-page--raised crud-page--compact enc-form-page enc-workspace">
+  <div class="crud-header enc-workspace__header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>{{ id ? 'Editar' : 'Nova' }} encomenda</h4>
+        <h4 class="subheading">Duplo clique no produto adiciona ao carrinho.</h4>
+      </div>
+      <button type="button" class="enc-cart-fab enc-cart-fab--mobile" (click)="abrirCarrinho()"
+        [attr.aria-label]="'Abrir carrinho com ' + totalUnidadesCarrinho + ' itens'">
+        <i class="fas fa-shopping-bag" aria-hidden="true"></i>
+        <span *ngIf="totalUnidadesCarrinho > 0" class="enc-cart-fab__badge">{{ totalUnidadesCarrinho }}</span>
+        <em>{{ formatPreco(totalCalculado) }}</em>
+      </button>
+    </div>
+  </div>
+
+  <form #form="ngForm" class="enc-workspace__form" (ngSubmit)="onSubmit()" novalidate>
+    <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+    <!-- Barra superior compacta -->
+    <section class="enc-workspace__top">
+      <div class="enc-workspace__field enc-workspace__field--cliente">
+        <label>Cliente *</label>
+        <div class="enc-cliente-sel" [class.has-client]="!!encomenda.clienteId">
+          <input type="hidden" name="clienteId" [ngModel]="encomenda.clienteId" required />
+          <div class="enc-cliente-sel__chip" *ngIf="encomenda.clienteId; else semClienteSel">
+            <span class="enc-cliente-sel__avatar" aria-hidden="true">
+              {{ (filtroCliente || '?').charAt(0).toUpperCase() }}
+            </span>
+            <div class="enc-cliente-sel__info">
+              <strong>{{ filtroCliente || ('#' + encomenda.clienteId) }}</strong>
+              <small *ngIf="clienteSelecionado?.cpf">CPF {{ formatCpf(clienteSelecionado.cpf) }}</small>
+            </div>
+            <button type="button" class="enc-cliente-sel__clear" (click)="limparCliente()" title="Limpar">
+              <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+          </div>
+          <ng-template #semClienteSel>
+            <span class="enc-cliente-sel__placeholder">Nenhum cliente selecionado</span>
+          </ng-template>
+          <button type="button" class="btn btn-sm btn-outline-primary enc-cliente-sel__btn"
+            (click)="abrirModalCliente()">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            {{ encomenda.clienteId ? 'Trocar' : 'Buscar' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="enc-workspace__field">
+        <label for="encomendaStatus">Status *</label>
+        <select id="encomendaStatus" class="form-select enc-dados-control" name="status"
+          [(ngModel)]="encomenda.status" required>
+          <option *ngFor="let op of statusOpcoes" [ngValue]="op.value">{{ op.label }}</option>
+        </select>
+      </div>
+
+      <div class="enc-workspace__field">
+        <label for="encomendaRetirada">Retirada</label>
+        <input type="datetime-local" id="encomendaRetirada" class="form-control enc-dados-control"
+          name="dataRetirada" [(ngModel)]="encomenda.dataRetirada" />
+      </div>
+
+      <div class="enc-workspace__field enc-workspace__field--obs">
+        <label for="encomendaObs">Observação</label>
+        <input type="text" id="encomendaObs" class="form-control enc-dados-control" maxlength="500"
+          name="observacao" [(ngModel)]="encomenda.observacao"
+          placeholder="Ex.: sem cebola..." />
+      </div>
+    </section>
+
+    <div class="enc-workspace__body">
+      <!-- Coluna esquerda: vitrine com abas -->
+      <section class="enc-workspace__vitrine" [class.is-brindes]="vitrineAba === 'brindes'">
+        <nav class="enc-workspace__tabs" aria-label="Catálogo">
+          <button type="button" [class.is-active]="vitrineAba === 'produtos'"
+            (click)="vitrineAba = 'produtos'">
+            <i class="fas fa-bread-slice" aria-hidden="true"></i> Produtos
+            <span>{{ produtosFiltrados.length }}</span>
+          </button>
+          <button type="button" [class.is-active]="vitrineAba === 'brindes'"
+            (click)="vitrineAba = 'brindes'">
+            <i class="fas fa-gift" aria-hidden="true"></i> Brindes
+            <span>{{ brindesFiltrados.length }}</span>
+          </button>
+        </nav>
+
+        <!-- Produtos -->
+        <div class="enc-workspace__catalog" *ngIf="vitrineAba === 'produtos'">
+          <label class="enc-search" for="encFiltroProduto">
+            <i class="fas fa-search enc-search__icon" aria-hidden="true"></i>
+            <input id="encFiltroProduto" type="text" class="form-control enc-search__input" name="filtroProduto"
+              [(ngModel)]="filtroProduto"
+              placeholder="Buscar produto..." />
+          </label>
+
+          <div class="enc-chips" *ngIf="categorias.length" role="tablist" aria-label="Categorias">
+            <button type="button" class="enc-chip" [class.is-active]="!filtroCategoria"
+              (click)="selecionarCategoria('')">Todas</button>
+            <button type="button" class="enc-chip" *ngFor="let cat of categorias"
+              [class.is-active]="filtroCategoria === cat"
+              (click)="selecionarCategoria(cat)">{{ cat }}</button>
+          </div>
+
+          <div *ngIf="carregandoProdutos" class="enc-loading">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            Carregando produtos...
+          </div>
+
+          <div class="enc-vitrine enc-vitrine--workspace" *ngIf="!carregandoProdutos" role="listbox" aria-label="Produtos">
+            <button
+              type="button"
+              class="enc-produto"
+              *ngFor="let prod of produtosFiltrados"
+              role="option"
+              [attr.aria-selected]="produtoSelecionadoId === prod.id"
+              [class.is-selected]="produtoSelecionadoId === prod.id"
+              [class.is-off]="!produtoOfertavel(prod)"
+              title="Duplo clique: adicionar ao carrinho"
+              (click)="selecionarProduto(prod)">
+              <span class="enc-thumb">
+                <img *ngIf="prod.fotoUrl" [src]="prod.fotoUrl" [alt]="prod.descricao" loading="lazy" />
+                <i *ngIf="!prod.fotoUrl" class="fas fa-utensils" aria-hidden="true"></i>
+                <span class="enc-thumb__hint" aria-hidden="true"><i class="fas fa-cart-plus"></i></span>
+              </span>
+              <span class="enc-produto__body">
+                <strong>{{ prod.descricao }}</strong>
+                <small>{{ prod.categoria || 'Outros' }} · {{ formatPreco(prod.preco) }}</small>
+                <span class="enc-status" [class.is-ok]="produtoOfertavel(prod)" [class.is-warn]="!produtoOfertavel(prod)">
+                  {{ statusLabel(prod) }}
+                </span>
+              </span>
+            </button>
+            <div class="enc-empty" *ngIf="!produtosFiltrados.length">
+              Nenhum produto encontrado.
+            </div>
+          </div>
+
+          <div class="enc-selecionado" *ngIf="produtoSelecionado">
+            <div class="enc-selecionado__main">
+              <span class="enc-thumb enc-thumb--lg">
+                <img *ngIf="produtoSelecionado.fotoUrl" [src]="produtoSelecionado.fotoUrl"
+                  [alt]="produtoSelecionado.descricao" />
+                <i *ngIf="!produtoSelecionado.fotoUrl" class="fas fa-utensils" aria-hidden="true"></i>
+              </span>
+              <div>
+                <strong>{{ produtoSelecionado.descricao }}</strong>
+                <span class="text-muted">
+                  {{ produtoSelecionado.categoria || 'Outros' }}
+                  <span *ngIf="produtoSelecionado.sabor"> · {{ produtoSelecionado.sabor }}</span>
+                </span>
+                <em>{{ formatPreco(produtoSelecionado.preco) }}</em>
+              </div>
+            </div>
+            <div class="enc-selecionado__actions">
+              <label class="sr-only" for="qtdNova">Quantidade</label>
+              <input type="number" id="qtdNova" class="form-control enc-qtd" min="1"
+                [(ngModel)]="qtdNova" name="qtdNova" />
+              <button type="button" class="btn btn-warning" (click)="adicionarItem()">
+                <i class="fa fa-plus" aria-hidden="true"></i> Adicionar
+              </button>
+              <button type="button" class="btn btn-outline-secondary" (click)="limparSelecaoProduto()">
+                Limpar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Brindes -->
+        <div class="enc-workspace__catalog" *ngIf="vitrineAba === 'brindes'">
+          <label class="enc-search" for="encFiltroBrinde">
+            <i class="fas fa-search enc-search__icon" aria-hidden="true"></i>
+            <input id="encFiltroBrinde" type="text" class="form-control enc-search__input" name="filtroBrinde"
+              [(ngModel)]="filtroBrinde"
+              placeholder="Buscar brinde..." />
+          </label>
+
+          <div *ngIf="carregandoBrindes" class="enc-loading">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            Carregando brindes...
+          </div>
+
+          <div class="enc-vitrine enc-vitrine--workspace" *ngIf="!carregandoBrindes" role="listbox" aria-label="Brindes">
+            <button
+              type="button"
+              class="enc-produto"
+              *ngFor="let b of brindesFiltrados"
+              role="option"
+              [attr.aria-selected]="brindeSelecionadoId === b.id"
+              [class.is-selected]="brindeSelecionadoId === b.id"
+              [class.is-off]="(b.estoque || 0) < 1"
+              (click)="selecionarBrinde(b)">
+              <span class="enc-thumb">
+                <img *ngIf="b.fotoUrl" [src]="b.fotoUrl" [alt]="b.nome" loading="lazy" />
+                <i *ngIf="!b.fotoUrl" class="fas fa-gift" aria-hidden="true"></i>
+              </span>
+              <span class="enc-produto__body">
+                <strong>{{ b.nome }}</strong>
+                <small>Estoque {{ b.estoque }} · Grátis</small>
+              </span>
+            </button>
+            <div class="enc-empty" *ngIf="!brindesFiltrados.length">
+              Nenhum brinde ativo encontrado.
+            </div>
+          </div>
+
+          <div class="enc-selecionado" *ngIf="brindeSelecionado">
+            <div class="enc-selecionado__main">
+              <span class="enc-thumb enc-thumb--lg">
+                <img *ngIf="brindeSelecionado.fotoUrl" [src]="brindeSelecionado.fotoUrl"
+                  [alt]="brindeSelecionado.nome" />
+                <i *ngIf="!brindeSelecionado.fotoUrl" class="fas fa-gift" aria-hidden="true"></i>
+              </span>
+              <div>
+                <strong>{{ brindeSelecionado.nome }}</strong>
+                <span class="text-muted">Estoque {{ brindeSelecionado.estoque }}</span>
+                <em>R$ 0,00</em>
+              </div>
+            </div>
+            <div class="enc-selecionado__actions">
+              <label class="sr-only" for="qtdBrindeNova">Quantidade</label>
+              <input type="number" id="qtdBrindeNova" class="form-control enc-qtd" min="1"
+                [(ngModel)]="qtdBrindeNova" name="qtdBrindeNova" />
+              <button type="button" class="btn btn-warning" (click)="adicionarBrinde()">
+                <i class="fa fa-plus" aria-hidden="true"></i> Adicionar
+              </button>
+              <button type="button" class="btn btn-outline-secondary" (click)="limparSelecaoBrinde()">
+                Limpar
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Coluna direita: carrinho sticky (desktop) -->
+      <aside class="enc-workspace__cart" [class.is-pulse]="carrinhoDestaque" aria-label="Carrinho">
+        <header class="enc-workspace__cart-head">
+          <span class="enc-workspace__cart-icon" aria-hidden="true"><i class="fas fa-shopping-bag"></i></span>
+          <div>
+            <strong>Carrinho</strong>
+            <small>{{ totalItens }} prod. · {{ totalBrindes }} brinde(s)</small>
+          </div>
+        </header>
+
+        <div class="enc-workspace__cart-body">
+          <div class="enc-cart__empty" *ngIf="!encomenda.itens?.length && !encomenda.brindes?.length">
+            <i class="fas fa-shopping-basket" aria-hidden="true"></i>
+            <strong>Vazio</strong>
+            <p>Duplo clique num produto para incluir.</p>
+          </div>
+
+          <article class="enc-cart__row" *ngFor="let item of encomenda.itens; let i = index">
+            <span class="enc-cart__thumb">
+              <img *ngIf="fotoDoItem(item)" [src]="fotoDoItem(item)" [alt]="item.produtoDescricao" />
+              <i *ngIf="!fotoDoItem(item)" class="fas fa-utensils" aria-hidden="true"></i>
+            </span>
+            <div class="enc-cart__info">
+              <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
+              <small>{{ formatPreco(item.precoUnitario) }} un.</small>
+            </div>
+            <div class="enc-cart__qty">
+              <button type="button" (click)="alterarQtdItem(i, -1)" aria-label="Diminuir">−</button>
+              <input type="number" class="form-control" min="1"
+                [(ngModel)]="item.quantidade" [name]="'sideQtd' + i" />
+              <button type="button" (click)="alterarQtdItem(i, 1)" aria-label="Aumentar">+</button>
+            </div>
+            <strong class="enc-cart__sub">{{ formatPreco((item.precoUnitario || 0) * (item.quantidade || 0)) }}</strong>
+            <button type="button" class="enc-cart__remove" (click)="removerItem(i)" title="Remover">
+              <i class="fa fa-trash" aria-hidden="true"></i>
+            </button>
+          </article>
+
+          <div class="enc-cart__gifts" *ngIf="encomenda.brindes?.length">
+            <h6><i class="fas fa-gift" aria-hidden="true"></i> Brindes</h6>
+            <article class="enc-cart__row enc-cart__row--gift" *ngFor="let item of encomenda.brindes; let i = index">
+              <span class="enc-cart__thumb">
+                <img *ngIf="fotoDoBrinde(item)" [src]="fotoDoBrinde(item)" [alt]="item.brindeNome" />
+                <i *ngIf="!fotoDoBrinde(item)" class="fas fa-gift" aria-hidden="true"></i>
+              </span>
+              <div class="enc-cart__info">
+                <strong>{{ item.brindeNome || ('#' + item.brindeId) }}</strong>
+                <small>Grátis</small>
+              </div>
+              <div class="enc-cart__qty">
+                <button type="button" (click)="alterarQtdBrinde(i, -1)" aria-label="Diminuir">−</button>
+                <input type="number" class="form-control" min="1"
+                  [(ngModel)]="item.quantidade" [name]="'sideBrindeQtd' + i" />
+                <button type="button" (click)="alterarQtdBrinde(i, 1)" aria-label="Aumentar">+</button>
+              </div>
+              <strong class="enc-cart__sub">R$ 0,00</strong>
+              <button type="button" class="enc-cart__remove" (click)="removerBrinde(i)" title="Remover">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+              </button>
+            </article>
+          </div>
+
+          <div class="enc-workspace__add-brinde" *ngIf="vitrineAba === 'produtos'">
+            <button type="button" class="btn btn-sm btn-outline-success w-100"
+              (click)="vitrineAba = 'brindes'">
+              <i class="fas fa-gift" aria-hidden="true"></i> Incluir brindes
+            </button>
+          </div>
+        </div>
+
+        <footer class="enc-workspace__cart-foot">
+          <div class="enc-cart__total">
+            <span>Total</span>
+            <strong>{{ formatPreco(totalCalculado) }}</strong>
+          </div>
+          <button type="submit" class="btn btn-success w-100">
+            <i class="fa fa-save" aria-hidden="true"></i> Salvar encomenda
+          </button>
+          <button type="button" class="btn btn-outline-secondary w-100" (click)="voltar()">
+            <i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar
+          </button>
+        </footer>
+      </aside>
+    </div>
+  </form>
+
+  <!-- Modal: grid de clientes (paginação / filtro / ordenação) -->
+  <div class="enc-cli-modal" *ngIf="modalClienteAberto" role="dialog" aria-modal="true"
+    aria-labelledby="encCliModalTitulo">
+    <div class="enc-cli-modal__backdrop" (click)="fecharModalCliente()"></div>
+    <div class="enc-cli-modal__panel">
+      <header class="enc-cli-modal__head">
+        <div>
+          <h5 id="encCliModalTitulo">Selecionar cliente</h5>
+          <p>Pesquise, ordene ou dê duplo clique na linha para selecionar.</p>
+        </div>
+        <button type="button" class="enc-cli-modal__close" (click)="fecharModalCliente()" aria-label="Fechar">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="enc-cli-modal__toolbar">
+        <label class="enc-search enc-cli-modal__search" for="encCampoPesquisaCliente">
+          <i class="fas fa-search enc-search__icon" aria-hidden="true"></i>
+          <input id="encCampoPesquisaCliente" type="text" class="form-control enc-search__input"
+            name="campoPesquisaCliente" [(ngModel)]="campoPesquisaCliente"
+            (keyup.enter)="pesquisarClientesGrid()"
+            placeholder="Filtrar por nome..." />
+        </label>
+        <button type="button" class="btn btn-primary" (click)="pesquisarClientesGrid()">
+          <i class="fas fa-search" aria-hidden="true"></i> Pesquisar
+        </button>
+      </div>
+
+      <div class="enc-cli-modal__loading" *ngIf="carregandoClientesGrid">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        Carregando clientes...
+      </div>
+
+      <div class="enc-cli-modal__table-wrap" *ngIf="!carregandoClientesGrid">
+        <table class="table table-hover table-striped enc-cli-modal__table" aria-label="Clientes">
+          <thead>
+            <tr>
+              <th scope="col" role="button" tabindex="0"
+                (click)="onSortCliente('nome')" (keydown.enter)="onSortCliente('nome')">
+                Nome
+                <img *ngIf="orderFieldsCliente[0].current" [src]="orderFieldsCliente[0].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th scope="col" role="button" tabindex="0"
+                (click)="onSortCliente('cpf')" (keydown.enter)="onSortCliente('cpf')">
+                CPF
+                <img *ngIf="orderFieldsCliente[1].current" [src]="orderFieldsCliente[1].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th scope="col" class="enc-cli-modal__actions-h">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of clientesGrid"
+              [class.is-selected]="encomenda.clienteId === item.id"
+              title="Duplo clique para selecionar"
+              (dblclick)="selecionarCliente(item)">
+              <td>
+                <strong>{{ item.nome }}</strong>
+              </td>
+              <td>{{ formatCpf(item.cpf) }}</td>
+              <td class="enc-cli-modal__actions">
+                <button type="button" class="btn btn-sm btn-success"
+                  (click)="selecionarCliente(item)">
+                  <i class="fas fa-check" aria-hidden="true"></i> Selecionar
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!clientesGrid.length">
+              <td colspan="3" class="text-center text-muted">Nenhum cliente encontrado.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Controla a paginação sem materializar todos os registros na grade -->
+        <div class="enc-cli-modal__paginate-ghost" aria-hidden="true">
+          <span *ngFor="let _ of clientePaginateDummy | paginate: configClientePaginate"></span>
+        </div>
+        <pagination-controls
+          id="encClientePaginate"
+          [maxSize]="maxSizeCliente"
+          (pageChange)="onClientePageChange($event)"
+          [previousLabel]="labelsCliente.previousLabel"
+          [nextLabel]="labelsCliente.nextLabel">
+        </pagination-controls>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer mobile -->
+  <div class="enc-cart" *ngIf="carrinhoAberto" role="dialog" aria-modal="true"
+    aria-labelledby="encCartTitulo">
+    <div class="enc-cart__backdrop" (click)="fecharCarrinho()"></div>
+    <div class="enc-cart__panel">
+      <header class="enc-cart__head">
+        <div class="enc-cart__brand">
+          <span class="enc-cart__icon" aria-hidden="true"><i class="fas fa-shopping-bag"></i></span>
+          <div>
+            <h5 id="encCartTitulo">Carrinho</h5>
+            <p>{{ totalItens }} produto(s) · {{ totalBrindes }} brinde(s)</p>
+          </div>
+        </div>
+        <button type="button" class="enc-cart__close" (click)="fecharCarrinho()" aria-label="Fechar carrinho">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="enc-cart__body">
+        <div class="enc-cart__empty" *ngIf="!encomenda.itens?.length && !encomenda.brindes?.length">
+          <i class="fas fa-shopping-basket" aria-hidden="true"></i>
+          <strong>Carrinho vazio</strong>
+          <p>Duplo clique num produto para incluir.</p>
+        </div>
+
+        <article class="enc-cart__row" *ngFor="let item of encomenda.itens; let i = index">
+          <span class="enc-cart__thumb">
+            <img *ngIf="fotoDoItem(item)" [src]="fotoDoItem(item)" [alt]="item.produtoDescricao" />
+            <i *ngIf="!fotoDoItem(item)" class="fas fa-utensils" aria-hidden="true"></i>
+          </span>
+          <div class="enc-cart__info">
+            <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
+            <small>{{ formatPreco(item.precoUnitario) }} un.</small>
+          </div>
+          <div class="enc-cart__qty">
+            <button type="button" (click)="alterarQtdItem(i, -1)" aria-label="Diminuir">−</button>
+            <input type="number" class="form-control" min="1"
+              [(ngModel)]="item.quantidade" [name]="'mobQtd' + i" />
+            <button type="button" (click)="alterarQtdItem(i, 1)" aria-label="Aumentar">+</button>
+          </div>
+          <strong class="enc-cart__sub">{{ formatPreco((item.precoUnitario || 0) * (item.quantidade || 0)) }}</strong>
+          <button type="button" class="enc-cart__remove" (click)="removerItem(i)" title="Remover">
+            <i class="fa fa-trash" aria-hidden="true"></i>
+          </button>
+        </article>
+
+        <div class="enc-cart__gifts" *ngIf="encomenda.brindes?.length">
+          <h6><i class="fas fa-gift" aria-hidden="true"></i> Brindes</h6>
+          <article class="enc-cart__row enc-cart__row--gift" *ngFor="let item of encomenda.brindes; let i = index">
+            <span class="enc-cart__thumb">
+              <img *ngIf="fotoDoBrinde(item)" [src]="fotoDoBrinde(item)" [alt]="item.brindeNome" />
+              <i *ngIf="!fotoDoBrinde(item)" class="fas fa-gift" aria-hidden="true"></i>
+            </span>
+            <div class="enc-cart__info">
+              <strong>{{ item.brindeNome || ('#' + item.brindeId) }}</strong>
+              <small>Grátis</small>
+            </div>
+            <div class="enc-cart__qty">
+              <button type="button" (click)="alterarQtdBrinde(i, -1)" aria-label="Diminuir">−</button>
+              <input type="number" class="form-control" min="1"
+                [(ngModel)]="item.quantidade" [name]="'mobBrindeQtd' + i" />
+              <button type="button" (click)="alterarQtdBrinde(i, 1)" aria-label="Aumentar">+</button>
+            </div>
+            <strong class="enc-cart__sub">R$ 0,00</strong>
+            <button type="button" class="enc-cart__remove" (click)="removerBrinde(i)" title="Remover">
+              <i class="fa fa-trash" aria-hidden="true"></i>
+            </button>
+          </article>
+        </div>
+      </div>
+
+      <footer class="enc-cart__foot">
+        <div class="enc-cart__total">
+          <span>Total do pedido</span>
+          <strong>{{ formatPreco(totalCalculado) }}</strong>
+        </div>
+        <div class="enc-cart__actions">
+          <button type="button" class="btn btn-outline-secondary" (click)="fecharCarrinho()">
+            Continuar
+          </button>
+          <button type="button" class="btn btn-success" (click)="fecharCarrinho(); onSubmit()">
+            <i class="fas fa-save" aria-hidden="true"></i> Salvar
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>

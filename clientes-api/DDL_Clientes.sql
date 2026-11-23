@@ -183,12 +183,24 @@ Create Table meusservicos.equipamento
 
 CREATE TABLE meusservicos.produto (
     id bigserial NOT NULL PRIMARY KEY,
-    descricao character varying(100) NOT NULL,
-    preco_unitario numeric(20,2),		
-	marca character varying(50) NULL,
-	modelo character varying(50) NULL,
-	ano_fabricacao bigint NULL,
-	ano_modelo bigint NULL
+    descricao character varying(255) NOT NULL,
+    categoria character varying(50) NULL,
+    tamanho character varying(10) NULL,
+    sabor character varying(100) NULL,
+    preco_unitario numeric(19,2) NOT NULL,
+    estoque integer DEFAULT 0
+);
+
+CREATE TABLE meusservicos.produto_imagem (
+    id bigserial NOT NULL PRIMARY KEY,
+    produto_id integer NOT NULL REFERENCES meusservicos.produto (id) ON DELETE CASCADE,
+    file_name character varying(255) NOT NULL,
+    mime_type character varying(100) NOT NULL,
+    size_bytes bigint NOT NULL,
+    ordem integer NOT NULL DEFAULT 0,
+    principal boolean NOT NULL DEFAULT false,
+    data bytea NOT NULL,
+    created_at timestamp without time zone NOT NULL DEFAULT now()
 );
 
 CREATE TABLE meusservicos.pedido (

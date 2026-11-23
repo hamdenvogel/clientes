@@ -11,6 +11,8 @@ export class Cliente {
     complemento: string;
     uf: string;
     cidade: string;
+    /** Vínculo com Usuario.id (uso administrativo). */
+    usuarioId?: number | null;
     infoResponseDTO: InfoResponse;
     captcha: string;
     data: number;

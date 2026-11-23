@@ -2,6 +2,7 @@ package io.github.hvogel.clientes.rest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import jakarta.validation.Valid;
 
@@ -11,7 +12,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.domain.Sort.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,14 +27,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import io.github.hvogel.clientes.criteria.SearchCriteria;
+import io.github.hvogel.clientes.enums.StatusProduto;
 import io.github.hvogel.clientes.exception.RegraNegocioException;
 import io.github.hvogel.clientes.model.entity.Produto;
+import io.github.hvogel.clientes.model.entity.ProdutoImagem;
 import io.github.hvogel.clientes.rest.dto.InfoResponseDTO;
+import io.github.hvogel.clientes.rest.dto.PadariaEnriquecerResultadoDTO;
 import io.github.hvogel.clientes.rest.dto.ProdutoDTO;
+import io.github.hvogel.clientes.rest.dto.ProdutoImagemDTO;
 import io.github.hvogel.clientes.rest.dto.TotalProdutosDTO;
+import io.github.hvogel.clientes.service.PadariaCardapioService;
+import io.github.hvogel.clientes.service.ProdutoImagemService;
 import io.github.hvogel.clientes.service.ProdutoService;
 import io.github.hvogel.clientes.service.TotalProdutosService;
 
@@ -45,25 +56,23 @@ public class ProdutoController {
 
 	private final ProdutoService produtoService;
 	private final TotalProdutosService totalProdutosService;
+	private final ProdutoImagemService produtoImagemService;
+	private final PadariaCardapioService padariaCardapioService;
 
-	public ProdutoController(ProdutoService produtoService, TotalProdutosService totalProdutosService) {
+	public ProdutoController(ProdutoService produtoService, TotalProdutosService totalProdutosService,
+			ProdutoImagemService produtoImagemService, PadariaCardapioService padariaCardapioService) {
 		super();
 		this.produtoService = produtoService;
 		this.totalProdutosService = totalProdutosService;
+		this.produtoImagemService = produtoImagemService;
+		this.padariaCardapioService = padariaCardapioService;
 	}
 
 	@PostMapping
 	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
 	@ResponseStatus(HttpStatus.CREATED)
 	public ProdutoDTO salvar(@RequestBody @Valid ProdutoDTO dto) {
-
-		Produto produto = new Produto();
-		produto.setDescricao(dto.getDescricao());
-		produto.setPreco(dto.getPreco());
-		produto.setMarca(dto.getMarca());
-		produto.setModelo(dto.getModelo());
-		produto.setAnoFabricacao(dto.getAnoFabricacao());
-		produto.setAnoModelo(dto.getAnoModelo());
+		Produto produto = mapDtoToEntity(dto);
 
 		InfoResponseDTO infoResponseDTO = InfoResponseDTO.builder()
 				.withMensagem("Produto criado com sucesso.")
@@ -89,12 +98,19 @@ public class ProdutoController {
 			Produto produto = produtoService.obterPorId(id)
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRODUTO_NAO_ENCONTRADO));
 			produto.setDescricao(dto.getDescricao());
+			produto.setCategoria(dto.getCategoria());
+			produto.setTamanho(dto.getTamanho());
+			produto.setSabor(dto.getSabor());
 			produto.setPreco(dto.getPreco());
-			produto.setId(dto.getId());
-			produto.setAnoFabricacao(dto.getAnoFabricacao());
-			produto.setAnoModelo(dto.getAnoModelo());
-			produto.setMarca(dto.getMarca());
-			produto.setModelo(dto.getModelo());
+			produto.setEstoque(dto.getEstoque());
+			produto.setLancamento(Boolean.TRUE.equals(dto.getLancamento()));
+			produto.setFavorito(Boolean.TRUE.equals(dto.getFavorito()));
+			produto.setGourmet(Boolean.TRUE.equals(dto.getGourmet()));
+			produto.setSobremesaEspecial(Boolean.TRUE.equals(dto.getSobremesaEspecial()));
+			produto.setStatus(dto.getStatus() != null ? dto.getStatus() : StatusProduto.DISPONIVEL);
+			produto.setDataEstreia(dto.getDataEstreia());
+			validarStatusProduto(produto);
+			produto.setId(id);
 			produtoService.atualizar(produto);
 
 		} catch (RegraNegocioException e) {
@@ -117,7 +133,7 @@ public class ProdutoController {
 		produtoService.deletar(produto);
 
 		return InfoResponseDTO.builder()
-				.withMensagem("Prestador deletado com sucesso.")
+				.withMensagem("Produto deletado com sucesso.")
 				.withTitulo(TITULO_INFORMACAO)
 				.build();
 	}
@@ -141,6 +157,21 @@ public class ProdutoController {
 				.build();
 	}
 
+	/**
+	 * Insere até N produtos faltantes do catálogo da padaria (lançamentos primeiro).
+	 */
+	@PostMapping("enriquecer-cardapio")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	public PadariaEnriquecerResultadoDTO enriquecerCardapio(
+			@RequestParam(value = "quantidade", defaultValue = "10") Integer quantidade,
+			@RequestParam(value = "atualizarImagens", defaultValue = "false") boolean atualizarImagens) {
+		try {
+			return padariaCardapioService.enriquecer(quantidade == null ? 10 : quantidade, atualizarImagens);
+		} catch (RegraNegocioException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+		}
+	}
+
 	@PostMapping("pesquisa-avancada-criteria")
 	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
 	public Page<Produto> specification(
@@ -152,9 +183,7 @@ public class ProdutoController {
 		List<Order> orders = buildSortOrders(sort);
 
 		Pageable pageable = PageRequest.of(pagina, tamanhoPagina, Sort.by(orders));
-		Page<Produto> produtos = null;
-		produtos = produtoService.executaCriteria(searchCriteria, pageable);
-		return produtos;
+		return produtoService.executaCriteria(searchCriteria, pageable);
 	}
 
 	@GetMapping("pesquisa-avancada")
@@ -163,34 +192,134 @@ public class ProdutoController {
 			@RequestParam(value = "page", defaultValue = "0") Integer pagina,
 			@RequestParam(value = "size", defaultValue = "10") Integer tamanhoPagina,
 			@RequestParam(value = "sort", defaultValue = "descricao,asc") String[] sort,
-			@RequestParam(value = "descricao", required = false) String descricao) {
+			@RequestParam(value = "descricao", required = false) String descricao,
+			@RequestParam(value = "categoria", required = false) String categoria,
+			@RequestParam(value = "sabor", required = false) String sabor,
+			@RequestParam(value = "tamanho", required = false) String tamanho,
+			@RequestParam(value = "lancamento", required = false) Boolean lancamento) {
 
 		List<Order> orders = buildSortOrders(sort);
 
 		Pageable pageable = PageRequest.of(pagina, tamanhoPagina, Sort.by(orders));
-		Page<Produto> produtos = null;
-		if (descricao != null && !descricao.isEmpty()) {
-			produtos = produtoService.pesquisarPelaDescricao(descricao, pageable);
-		} else {
-			produtos = produtoService.recuperarTodos(pageable);
-		}
+		boolean temDescricao = descricao != null && !descricao.isBlank();
+		boolean temCategoria = categoria != null && !categoria.isBlank();
+		boolean temSabor = sabor != null && !sabor.isBlank();
+		boolean temTamanho = tamanho != null && !tamanho.isBlank();
+		boolean temLancamento = lancamento != null;
 
-		return produtos;
+		if (temDescricao || temCategoria || temSabor || temTamanho || temLancamento) {
+			return produtoService.pesquisar(descricao, categoria, sabor, tamanho, lancamento, pageable);
+		}
+		return produtoService.recuperarTodos(pageable);
+	}
+
+	@PostMapping("{id}/imagens")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	@ResponseStatus(HttpStatus.CREATED)
+	public ProdutoImagemDTO uploadImagem(@PathVariable Integer id,
+			@RequestParam("file") MultipartFile file,
+			@RequestParam(value = "principal", defaultValue = "false") boolean principal) {
+		try {
+			ProdutoImagem imagem = produtoImagemService.salvar(id, file, principal);
+			return new ProdutoImagemDTO(imagem);
+		} catch (IllegalArgumentException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+		} catch (java.io.IOException e) {
+			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Erro ao salvar imagem.", e);
+		}
+	}
+
+	@GetMapping("{id}/imagens")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	public List<ProdutoImagemDTO> listarImagens(@PathVariable Integer id) {
+		return produtoImagemService.listarPorProduto(id).stream()
+				.map(ProdutoImagemDTO::new)
+				.collect(Collectors.toList());
+	}
+
+	@GetMapping("{id}/imagens/principal")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	public ResponseEntity<byte[]> obterImagemPrincipal(@PathVariable Integer id) {
+		ProdutoImagem imagem = produtoImagemService.obterPrincipal(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imagem nao encontrada."));
+		return toImageResponse(imagem);
+	}
+
+	@GetMapping("{id}/imagens/{imagemId}")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	public ResponseEntity<byte[]> obterImagem(@PathVariable Integer id, @PathVariable Integer imagemId) {
+		ProdutoImagem imagem = produtoImagemService.obterPorId(id, imagemId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imagem nao encontrada."));
+		return toImageResponse(imagem);
+	}
+
+	@PutMapping("{id}/imagens/{imagemId}/principal")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	@ResponseStatus(HttpStatus.OK)
+	public InfoResponseDTO definirPrincipal(@PathVariable Integer id, @PathVariable Integer imagemId) {
+		produtoImagemService.definirPrincipal(id, imagemId);
+		return InfoResponseDTO.builder()
+				.withMensagem("Imagem principal atualizada com sucesso.")
+				.withTitulo(TITULO_INFORMACAO)
+				.build();
+	}
+
+	@DeleteMapping("{id}/imagens/{imagemId}")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	@ResponseStatus(HttpStatus.OK)
+	public InfoResponseDTO deletarImagem(@PathVariable Integer id, @PathVariable Integer imagemId) {
+		produtoImagemService.deletar(id, imagemId);
+		return InfoResponseDTO.builder()
+				.withMensagem("Imagem removida com sucesso.")
+				.withTitulo(TITULO_INFORMACAO)
+				.build();
+	}
+
+	private ResponseEntity<byte[]> toImageResponse(ProdutoImagem imagem) {
+		HttpHeaders headers = new HttpHeaders();
+		headers.setContentType(MediaType.valueOf(imagem.getMimeType()));
+		headers.setContentLength(imagem.getData() == null ? 0 : imagem.getData().length);
+		return new ResponseEntity<>(imagem.getData(), headers, HttpStatus.OK);
+	}
+
+	private Produto mapDtoToEntity(ProdutoDTO dto) {
+		Produto produto = new Produto();
+		produto.setDescricao(dto.getDescricao());
+		produto.setCategoria(dto.getCategoria());
+		produto.setTamanho(dto.getTamanho());
+		produto.setSabor(dto.getSabor());
+		produto.setPreco(dto.getPreco());
+		produto.setEstoque(dto.getEstoque() != null ? dto.getEstoque() : 0);
+		produto.setLancamento(Boolean.TRUE.equals(dto.getLancamento()));
+		produto.setFavorito(Boolean.TRUE.equals(dto.getFavorito()));
+		produto.setGourmet(Boolean.TRUE.equals(dto.getGourmet()));
+		produto.setSobremesaEspecial(Boolean.TRUE.equals(dto.getSobremesaEspecial()));
+		produto.setStatus(dto.getStatus() != null ? dto.getStatus() : StatusProduto.DISPONIVEL);
+		produto.setDataEstreia(dto.getDataEstreia());
+		validarStatusProduto(produto);
+		return produto;
+	}
+
+	private void validarStatusProduto(Produto produto) {
+		if (produto.getStatus() == StatusProduto.ESTREIA && produto.getDataEstreia() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Informe a data e hora da estreia do produto.");
+		}
+		if (produto.getStatus() != StatusProduto.ESTREIA) {
+			produto.setDataEstreia(null);
+		}
 	}
 
 	private List<Order> buildSortOrders(String[] sort) {
 		List<Order> orders = new ArrayList<>();
 
 		if (sort[0].contains(",")) {
-			// Faz o sort em mais de duas colunas.
-			// sortOrder="field, direction"
 			for (String sortOrder : sort) {
 				String[] sortParts = sortOrder.split(",");
 				Direction direction = "asc".equals(sortParts[1]) ? Direction.ASC : Direction.DESC;
 				orders.add(new Order(direction, sortParts[0]));
 			}
 		} else {
-			// sort=[field, direction] or sort=[field]
 			Direction direction = Direction.ASC;
 			if (sort.length > 1) {
 				direction = "asc".equals(sort[1]) ? Direction.ASC : Direction.DESC;

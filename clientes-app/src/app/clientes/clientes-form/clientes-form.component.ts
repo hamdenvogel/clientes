@@ -9,7 +9,7 @@ import { ClientesService } from '../../clientes.service'
 import { empty, fromEvent, Observable } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
 import { Endereco } from 'src/app/endereco';
-import GoogleCaptchaService from 'src/app/google-captcha.service';
+import { GoogleCaptchaService } from 'src/app/google-captcha.service';
 import { GoogleCaptcha } from 'src/app/googleCaptcha';
 import { Constants } from 'src/app/shared/constants';
 import { Alert } from 'src/app/alert';

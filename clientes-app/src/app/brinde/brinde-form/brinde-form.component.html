@@ -1,0 +1,87 @@
+<div class="crud-page crud-form crud-page--raised crud-page--compact">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>{{ id ? 'Editar' : 'Novo' }} brinde</h4>
+        <h4 class="subheading">Item gratuito com foto e estoque.</h4>
+        <p class="text-muted">Não entra no total do pedido nem no recibo/NF.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <form #form="ngForm" (ngSubmit)="onSubmit()" novalidate>
+      <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+      <div class="row">
+        <div class="col-md-7">
+          <div class="form-group">
+            <label for="brindeNome">Nome *</label>
+            <input id="brindeNome" type="text" class="form-control" name="nome"
+              [(ngModel)]="brinde.nome" maxlength="120" required
+              placeholder="Ex.: Caneca Clientes Mais+" />
+          </div>
+          <div class="form-group">
+            <label for="brindeDesc">Descrição</label>
+            <textarea id="brindeDesc" class="form-control" name="descricao" rows="3"
+              [(ngModel)]="brinde.descricao" maxlength="255"
+              placeholder="Detalhe breve do brinde..."></textarea>
+          </div>
+          <div class="row">
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label for="brindeEstoque">Estoque *</label>
+                <input id="brindeEstoque" type="number" class="form-control" name="estoque"
+                  [(ngModel)]="brinde.estoque" min="0" required />
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="form-group">
+                <label class="d-block">Status</label>
+                <label class="brinde-switch">
+                  <input type="checkbox" name="ativo" [(ngModel)]="brinde.ativo" />
+                  <span>{{ brinde.ativo ? 'Ativo' : 'Inativo' }}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <p class="brinde-free-note">
+            <i class="fas fa-tag" aria-hidden="true"></i>
+            Valor: <strong>R$ 0,00</strong> (sempre grátis)
+          </p>
+        </div>
+
+        <div class="col-md-5">
+          <div class="brinde-photo">
+            <div class="brinde-photo__preview">
+              <img *ngIf="fotoExibida" [src]="fotoExibida" [alt]="brinde.nome || 'Brinde'" />
+              <i *ngIf="!fotoExibida" class="fas fa-gift" aria-hidden="true"></i>
+            </div>
+            <label class="btn btn-sm btn-outline-secondary mb-0">
+              <i class="fas fa-camera" aria-hidden="true"></i> Escolher foto
+              <input type="file" accept="image/jpeg,image/png,image/webp" hidden
+                (change)="onFileChange($event)" />
+            </label>
+            <button type="button" class="btn btn-sm btn-outline-danger"
+              *ngIf="fotoExibida" (click)="removerFoto()">
+              Remover foto
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="crud-actions mt-3">
+        <button type="submit" class="btn btn-success" [disabled]="form.invalid">
+          <i class="fa fa-save" aria-hidden="true"></i> Salvar
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="voltar()">
+          <i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

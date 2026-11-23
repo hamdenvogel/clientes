@@ -37,4 +37,11 @@ class EnumsTest {
     void testStatusServico() {
         assertNotNull(StatusServico.values());
     }
+
+    @Test
+    void testStatusProduto() {
+        assertEquals(5, StatusProduto.values().length);
+        assertEquals(StatusProduto.ESTREIA, StatusProduto.valueOf("ESTREIA"));
+        assertEquals(StatusProduto.DESCONTINUADO, StatusProduto.valueOf("DESCONTINUADO"));
+    }
 }

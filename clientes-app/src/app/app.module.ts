@@ -1,6 +1,12 @@
 import { ProdutoModule } from './produto/produto.module';
+import { CardapioModule } from './cardapio/cardapio.module';
+import { PratoDoDiaModule } from './prato-do-dia/prato-do-dia.module';
+import { DestaqueDoDiaModule } from './destaque-do-dia/destaque-do-dia.module';
+import { EncomendaModule } from './encomenda/encomenda.module';
+import { BrindeModule } from './brinde/brinde.module';
 import { SharedModule } from './shared/shared.module';
 import { PacoteModule } from './pacote/pacote.module';
+
 import { PrestadorModule } from './prestador/prestador.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { SistemaInfoModule } from './sistema-info/sistema-info.module';
@@ -60,6 +66,11 @@ import { AlertMessageModule } from './alert-message/alert-message.module';
     PrestadorModule,
     UsuariosModule,
     ProdutoModule,
+    CardapioModule,
+    PratoDoDiaModule,
+    DestaqueDoDiaModule,
+    EncomendaModule,
+    BrindeModule,
     BrowserAnimationsModule, // required animations module
     ToastrModule.forRoot(), // ToastrModule added
     SistemaInfoModule,

@@ -10335,6 +10335,8 @@ body.sb-nav-fixed.login-route {
 
 .crud-page--ultra-compact .crud-header {
   padding: 10px 12px;
+  min-height: 0;
+  height: auto;
 }
 
 .crud-page--ultra-compact .crud-header .subheading,
@@ -11449,56 +11451,67 @@ body.usuarios-form-no-vscroll .app-content::-webkit-scrollbar {
   .crud-page--clientes-lista.crud-page--fit-screen,
   .crud-page--prestador-lista.crud-page--fit-screen,
   .crud-page--servico-lista.crud-page--fit-screen,
+  .crud-page--produto-lista.crud-page--fit-screen,
   .crud-page--clientes-form.crud-page--fit-screen,
   .crud-page--prestador-form.crud-page--fit-screen,
-  .crud-page--servico-form.crud-page--fit-screen {
+  .crud-page--servico-form.crud-page--fit-screen,
+  .crud-page--produto-form.crud-page--fit-screen {
     gap: 2px;
   }
 
   .crud-page--clientes-lista.crud-page--fit-screen .crud-header,
   .crud-page--prestador-lista.crud-page--fit-screen .crud-header,
   .crud-page--servico-lista.crud-page--fit-screen .crud-header,
+  .crud-page--produto-lista.crud-page--fit-screen .crud-header,
   .crud-page--clientes-form.crud-page--fit-screen .crud-header,
   .crud-page--prestador-form.crud-page--fit-screen .crud-header,
-  .crud-page--servico-form.crud-page--fit-screen .crud-header {
+  .crud-page--servico-form.crud-page--fit-screen .crud-header,
+  .crud-page--produto-form.crud-page--fit-screen .crud-header {
     padding: 8px 12px;
   }
 
   .crud-page--clientes-lista.crud-page--fit-screen .crud-card,
   .crud-page--prestador-lista.crud-page--fit-screen .crud-card,
   .crud-page--servico-lista.crud-page--fit-screen .crud-card,
+  .crud-page--produto-lista.crud-page--fit-screen .crud-card,
   .crud-page--clientes-form.crud-page--fit-screen .crud-card,
   .crud-page--prestador-form.crud-page--fit-screen .crud-card,
-  .crud-page--servico-form.crud-page--fit-screen .crud-card {
+  .crud-page--servico-form.crud-page--fit-screen .crud-card,
+  .crud-page--produto-form.crud-page--fit-screen .crud-card {
     padding: 3px 5px;
   }
 
   .crud-page--clientes-lista.crud-page--fit-screen .input-group,
   .crud-page--prestador-lista.crud-page--fit-screen .input-group,
-  .crud-page--servico-lista.crud-page--fit-screen .input-group {
+  .crud-page--servico-lista.crud-page--fit-screen .input-group,
+  .crud-page--produto-lista.crud-page--fit-screen .input-group {
     margin-bottom: 4px !important;
   }
 
   .crud-page--clientes-lista.crud-page--fit-screen .crud-actions,
   .crud-page--prestador-lista.crud-page--fit-screen .crud-actions,
   .crud-page--servico-lista.crud-page--fit-screen .crud-actions,
+  .crud-page--produto-lista.crud-page--fit-screen .crud-actions,
   .crud-page--clientes-form.crud-page--fit-screen .crud-actions,
   .crud-page--prestador-form.crud-page--fit-screen .crud-actions,
-  .crud-page--servico-form.crud-page--fit-screen .crud-actions {
+  .crud-page--servico-form.crud-page--fit-screen .crud-actions,
+  .crud-page--produto-form.crud-page--fit-screen .crud-actions {
     margin-top: 0;
     margin-bottom: 4px !important;
   }
 
   .crud-page--clientes-lista.crud-page--fit-screen pagination-controls,
   .crud-page--prestador-lista.crud-page--fit-screen pagination-controls,
-  .crud-page--servico-lista.crud-page--fit-screen pagination-controls {
+  .crud-page--servico-lista.crud-page--fit-screen pagination-controls,
+  .crud-page--produto-lista.crud-page--fit-screen pagination-controls {
     margin-top: 1px !important;
     font-size: 0.74rem;
   }
 
   .crud-page--clientes-lista.crud-page--fit-screen .table-responsive,
   .crud-page--prestador-lista.crud-page--fit-screen .table-responsive,
-  .crud-page--servico-lista.crud-page--fit-screen .table-responsive {
+  .crud-page--servico-lista.crud-page--fit-screen .table-responsive,
+  .crud-page--produto-lista.crud-page--fit-screen .table-responsive {
     max-height: calc(100vh - 248px);
   }
 
@@ -11531,21 +11544,25 @@ body.usuarios-form-no-vscroll .app-content::-webkit-scrollbar {
   .crud-page--clientes-lista.crud-page--fit-screen .crud-header p,
   .crud-page--prestador-lista.crud-page--fit-screen .crud-header p,
   .crud-page--servico-lista.crud-page--fit-screen .crud-header p,
+  .crud-page--produto-lista.crud-page--fit-screen .crud-header p,
   .crud-page--clientes-form.crud-page--fit-screen .crud-header p,
   .crud-page--prestador-form.crud-page--fit-screen .crud-header p,
-  .crud-page--servico-form.crud-page--fit-screen .crud-header p {
+  .crud-page--servico-form.crud-page--fit-screen .crud-header p,
+  .crud-page--produto-form.crud-page--fit-screen .crud-header p {
     display: none !important;
   }
 
   .crud-page--clientes-lista.crud-page--fit-screen .table-responsive,
   .crud-page--prestador-lista.crud-page--fit-screen .table-responsive,
-  .crud-page--servico-lista.crud-page--fit-screen .table-responsive {
+  .crud-page--servico-lista.crud-page--fit-screen .table-responsive,
+  .crud-page--produto-lista.crud-page--fit-screen .table-responsive {
     max-height: calc(100vh - 228px);
   }
 
   .crud-page--clientes-form.crud-page--fit-screen .crud-actions .btn,
   .crud-page--prestador-form.crud-page--fit-screen .crud-actions .btn,
-  .crud-page--servico-form.crud-page--fit-screen .crud-actions .btn {
+  .crud-page--servico-form.crud-page--fit-screen .crud-actions .btn,
+  .crud-page--produto-form.crud-page--fit-screen .crud-actions .btn {
     min-height: 30px;
     font-size: 0.78rem;
     padding: 0.2rem 0.56rem;
@@ -11555,15 +11572,30 @@ body.usuarios-form-no-vscroll .app-content::-webkit-scrollbar {
 /* Lock list pages to viewport height and keep scroll only inside the grid/table area. */
 .crud-page--clientes-lista.crud-page--fit-screen,
 .crud-page--prestador-lista.crud-page--fit-screen,
-.crud-page--servico-lista.crud-page--fit-screen {
+.crud-page--servico-lista.crud-page--fit-screen,
+.crud-page--produto-lista.crud-page--fit-screen {
   height: calc(100% - (var(--app-content-padding-top, 14px) + var(--app-content-padding-bottom, 8px)));
   min-height: 0;
   overflow: hidden;
+  /* Header stays content-sized; card receives remaining viewport space.
+     Without this, empty lists stretch the blue header. */
+  grid-template-rows: auto 1fr;
+}
+
+.crud-page--clientes-lista.crud-page--fit-screen > .crud-header,
+.crud-page--prestador-lista.crud-page--fit-screen > .crud-header,
+.crud-page--servico-lista.crud-page--fit-screen > .crud-header,
+.crud-page--produto-lista.crud-page--fit-screen > .crud-header {
+  min-height: 0;
+  height: auto;
+  align-self: start;
+  width: 100%;
 }
 
 .crud-page--clientes-lista.crud-page--fit-screen .crud-card,
 .crud-page--prestador-lista.crud-page--fit-screen .crud-card,
-.crud-page--servico-lista.crud-page--fit-screen .crud-card {
+.crud-page--servico-lista.crud-page--fit-screen .crud-card,
+.crud-page--produto-lista.crud-page--fit-screen .crud-card {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -11571,7 +11603,8 @@ body.usuarios-form-no-vscroll .app-content::-webkit-scrollbar {
 
 .crud-page--clientes-lista.crud-page--fit-screen .crud-table,
 .crud-page--prestador-lista.crud-page--fit-screen .crud-table,
-.crud-page--servico-lista.crud-page--fit-screen .crud-table {
+.crud-page--servico-lista.crud-page--fit-screen .crud-table,
+.crud-page--produto-lista.crud-page--fit-screen .crud-table {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -11580,7 +11613,8 @@ body.usuarios-form-no-vscroll .app-content::-webkit-scrollbar {
 
 .crud-page--clientes-lista.crud-page--fit-screen .table-responsive,
 .crud-page--prestador-lista.crud-page--fit-screen .table-responsive,
-.crud-page--servico-lista.crud-page--fit-screen .table-responsive {
+.crud-page--servico-lista.crud-page--fit-screen .table-responsive,
+.crud-page--produto-lista.crud-page--fit-screen .table-responsive {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
@@ -11589,14 +11623,16 @@ body.usuarios-form-no-vscroll .app-content::-webkit-scrollbar {
 
 .crud-page--clientes-lista.crud-page--fit-screen pagination-controls,
 .crud-page--prestador-lista.crud-page--fit-screen pagination-controls,
-.crud-page--servico-lista.crud-page--fit-screen pagination-controls {
+.crud-page--servico-lista.crud-page--fit-screen pagination-controls,
+.crud-page--produto-lista.crud-page--fit-screen pagination-controls {
   margin-top: 2px;
 }
 
 /* Keep form pages without outer vertical scrollbar; scroll only inside form card when needed. */
 .crud-page--clientes-form.crud-page--fit-screen.crud-form,
 .crud-page--prestador-form.crud-page--fit-screen.crud-form,
-.crud-page--servico-form.crud-page--fit-screen.crud-form {
+.crud-page--servico-form.crud-page--fit-screen.crud-form,
+.crud-page--produto-form.crud-page--fit-screen.crud-form {
   height: calc(100% - (var(--app-content-padding-top, 14px) + var(--app-content-padding-bottom, 8px)));
   min-height: 0;
   overflow: hidden;
@@ -11606,7 +11642,8 @@ body.usuarios-form-no-vscroll .app-content::-webkit-scrollbar {
 
 .crud-page--clientes-form.crud-page--fit-screen.crud-form .crud-card,
 .crud-page--prestador-form.crud-page--fit-screen.crud-form .crud-card,
-.crud-page--servico-form.crud-page--fit-screen.crud-form .crud-card {
+.crud-page--servico-form.crud-page--fit-screen.crud-form .crud-card,
+.crud-page--produto-form.crud-page--fit-screen.crud-form .crud-card {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;

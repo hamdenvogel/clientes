@@ -4,6 +4,8 @@ import { Color, Label, SingleDataSet } from 'ng2-charts';
 import { GraficoService } from '../grafico.service';
 import { GraficoStatusPacotePercentual } from '../graficoStatusPacotePercentual';
 import { ValorPercentual } from '../valorPercentual';
+import { ProdutoService } from '../produto.service';
+import { Produto } from '../produto/produto';
 
 @Component({
   selector: 'app-graficos',
@@ -13,6 +15,7 @@ import { ValorPercentual } from '../valorPercentual';
 export class GraficosComponent implements OnInit {
   valorPercentual: ValorPercentual[];
   graficoStatusPacotePercentual: GraficoStatusPacotePercentual;
+  produtosPorCategoria: { categoria: string; quantidade: number }[] = [];
 
   barChartLabels: Label[];
   barChartData: ChartDataSets[] = [];
@@ -55,7 +58,26 @@ export class GraficosComponent implements OnInit {
     borderColor: ['rgba(252, 235, 89, 0.2)', 'rgba(77, 152, 202, 0.2)', 'rgba(241, 107, 119, 0.2)']
   }];
 
-  constructor(private graficoService: GraficoService) {
+  doughnutChartOptions: ChartOptions = {
+    responsive: true,
+    legend: { position: 'right' }
+  };
+  doughnutChartLabels: Label[] = [];
+  doughnutChartData: SingleDataSet = [];
+  doughnutChartType: ChartType = 'doughnut';
+  doughnutChartLegend = true;
+  doughnutChartPlugins = [];
+  doughnutChartColors: Array<any> = [{
+    backgroundColor: [
+      '#1D4ED8', '#0EA5E9', '#22D3EE', '#F59E0B', '#EF4444',
+      '#10B981', '#8B5CF6', '#EC4899', '#64748B', '#14B8A6'
+    ]
+  }];
+
+  constructor(
+    private graficoService: GraficoService,
+    private produtoService: ProdutoService
+  ) {
     this.graficoStatusPacotePercentual = new GraficoStatusPacotePercentual();
   }
 
@@ -100,5 +122,29 @@ export class GraficosComponent implements OnInit {
           { data: resposta.pacote, label: 'Pacote' }
         ];
       });
+
+    this.carregarProdutosPorCategoria();
+  }
+
+  private carregarProdutosPorCategoria(): void {
+    this.produtoService.obterTodos().subscribe({
+      next: (produtos: Produto[]) => {
+        const mapa = new Map<string, number>();
+        (produtos || []).forEach(p => {
+          const cat = (p.categoria || 'Sem categoria').trim() || 'Sem categoria';
+          mapa.set(cat, (mapa.get(cat) || 0) + 1);
+        });
+        this.produtosPorCategoria = Array.from(mapa.entries())
+          .map(([categoria, quantidade]) => ({ categoria, quantidade }))
+          .sort((a, b) => b.quantidade - a.quantidade);
+        this.doughnutChartLabels = this.produtosPorCategoria.map(i => i.categoria);
+        this.doughnutChartData = this.produtosPorCategoria.map(i => i.quantidade);
+      },
+      error: () => {
+        this.produtosPorCategoria = [];
+        this.doughnutChartLabels = [];
+        this.doughnutChartData = [];
+      }
+    });
   }
 }

@@ -1,1 +1,500 @@
-<p>produto-lista works!</p>
+<div class="crud-page crud-page--raised crud-page--compact crud-page--ultra-compact crud-page--fit-screen crud-page--produto-lista">
+  <div class="crud-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Padaria — Catálogo de Produtos</h4>
+        <h4 class="subheading">Pães, salgados, bolos e doces fresquinhos.</h4>
+        <p class="text-muted">Consulte, pesquise e gerencie o cardápio da padaria.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+
+    <div class="crud-actions mb-3 produto-lista-toolbar">
+      <div class="produto-lista-toolbar__left">
+        <button class="btn btn-warning" (click)="novoCadastro()">
+          <i class="fa fa-plus" aria-hidden="true"></i> Novo produto
+        </button>
+        <div class="produto-enriquecer">
+          <select class="form-select form-select-sm produto-enriquecer__qtd"
+                  [(ngModel)]="quantidadeEnriquecer"
+                  [disabled]="enriquecendo"
+                  aria-label="Quantidade de lançamentos">
+            <option [ngValue]="5">5</option>
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="15">15</option>
+            <option [ngValue]="20">20</option>
+            <option [ngValue]="25">25</option>
+          </select>
+          <button type="button" class="btn btn-info produto-enriquecer__btn"
+                  (click)="enriquecerCardapio()"
+                  [disabled]="enriquecendo"
+                  [attr.aria-busy]="enriquecendo"
+                  title="Carregar novos produtos (lançamentos) do catálogo">
+            <span class="produto-enriquecer__icon" aria-hidden="true">
+              <i class="fa fa-plus-circle" *ngIf="!enriquecendo"></i>
+              <span class="spinner-border spinner-border-sm" role="status" *ngIf="enriquecendo"></span>
+            </span>
+            <span>{{ enriquecendo ? 'Carregando...' : 'Carregar lançamentos' }}</span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-success" routerLink="/home">
+          <i class="fa fa-home" aria-hidden="true"></i> Voltar
+        </button>
+      </div>
+
+      <div class="produto-view-toggle" role="group" aria-label="Modo de visualização">
+        <button
+          type="button"
+          class="produto-view-toggle__btn"
+          [class.is-active]="modoVisualizacao === 'lista'"
+          (click)="definirModo('lista')"
+          title="Modo lista">
+          <i class="fas fa-list" aria-hidden="true"></i>
+          Lista
+        </button>
+        <button
+          type="button"
+          class="produto-view-toggle__btn"
+          [class.is-active]="modoVisualizacao === 'galeria'"
+          (click)="definirModo('galeria')"
+          title="Modo galeria">
+          <i class="fas fa-th-large" aria-hidden="true"></i>
+          Galeria
+        </button>
+      </div>
+    </div>
+
+    <div class="produto-filtros mb-3">
+      <div class="row g-2">
+        <div class="col-md-4 col-lg-3">
+          <label for="produtoFiltroDescricao">Descrição</label>
+          <input
+            type="text"
+            id="produtoFiltroDescricao"
+            class="form-control"
+            aria-label="Pesquisar produtos pela descricao"
+            placeholder="Pesquisar pela descrição"
+            (keyup)="onKeyUp()"
+            [(ngModel)]="campoPesquisaDescricao" />
+        </div>
+        <div class="col-md-4 col-lg-2">
+          <label for="produtoFiltroCategoria">Categoria</label>
+          <select
+            id="produtoFiltroCategoria"
+            class="form-select"
+            aria-label="Filtrar pela categoria"
+            (change)="pesquisarFiltros()"
+            [(ngModel)]="campoPesquisaCategoria">
+            <option value="">Todas</option>
+            <option *ngFor="let cat of categoriasFiltro" [value]="cat">{{ cat }}</option>
+          </select>
+        </div>
+        <div class="col-md-4 col-lg-2">
+          <label for="produtoFiltroSabor">Sabor</label>
+          <input
+            type="text"
+            id="produtoFiltroSabor"
+            class="form-control"
+            aria-label="Pesquisar produtos pelo sabor"
+            placeholder="Ex.: Chocolate"
+            (keyup)="onKeyUp()"
+            [(ngModel)]="campoPesquisaSabor" />
+        </div>
+        <div class="col-6 col-md-3 col-lg-1">
+          <label for="produtoFiltroTamanho">Tamanho</label>
+          <select
+            id="produtoFiltroTamanho"
+            class="form-select"
+            aria-label="Filtrar pelo tamanho"
+            (change)="pesquisarFiltros()"
+            [(ngModel)]="campoPesquisaTamanho">
+            <option value="">Todos</option>
+            <option *ngFor="let tam of tamanhosFiltro" [value]="tam">{{ tam }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <label for="produtoFiltroLancamento">Lançamento</label>
+          <select
+            id="produtoFiltroLancamento"
+            class="form-select"
+            aria-label="Filtrar lançamentos"
+            (change)="pesquisarFiltros()"
+            [(ngModel)]="campoPesquisaLancamento">
+            <option value="">Todos</option>
+            <option value="true">Só novidades</option>
+            <option value="false">Sem novidade</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <label for="produtoOrdenacao">Ordenar</label>
+          <select
+            id="produtoOrdenacao"
+            class="form-select"
+            aria-label="Ordenar produtos"
+            (change)="aplicarOrdenacao()"
+            [(ngModel)]="ordenacaoAtual">
+            <option *ngFor="let op of opcoesOrdenacao" [value]="op.value">{{ op.label }}</option>
+          </select>
+        </div>
+        <div class="col-md-6 col-lg-2 d-flex align-items-end gap-2 produto-filtros__actions">
+          <button class="btn btn-primary flex-grow-1" (click)="pesquisarFiltros()" type="button">
+            <i class="fa fa-sync-alt" aria-hidden="true"></i> Atualizar
+          </button>
+          <button class="btn btn-warning" (click)="limparFiltros()" type="button" title="Limpar filtros">
+            <i class="fa fa-eraser" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="alert alert-info" role="status">Carregando dados...</div>
+
+    <div class="produto-lista-heading">
+      <h5 class="mb-0">Produtos da padaria</h5>
+      <span class="produto-lista-heading__count" *ngIf="!loading">
+        {{ collectionCustomPagination.data?.length || 0 }} item(ns)
+      </span>
+    </div>
+
+    <!-- ==================== MODO LISTA ==================== -->
+    <div class="crud-table" *ngIf="modoVisualizacao === 'lista'">
+      <div class="table-responsive">
+        <table id="tbl_produtos" class="table table-hover table-striped produto-table--centered" aria-label="Tabela de produtos">
+          <thead>
+            <tr class="thead-dark">
+              <th scope="col">Foto</th>
+              <th id="id" scope="col" role="button" tabindex="0"
+                  [attr.aria-sort]="orderFields[0]?.current ? (orderFields[0]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                  aria-label="Ordenar por codigo"
+                  (click)="onSort('id')" (keydown.enter)="onSort('id')" (keydown.space)="onSort('id'); $event.preventDefault()">
+                Cód <img *ngIf="orderFields[0]?.current" [src]="orderFields[0].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th id="descricao" scope="col" role="button" tabindex="0"
+                  [attr.aria-sort]="orderFields[1]?.current ? (orderFields[1]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                  aria-label="Ordenar por descricao"
+                  (click)="onSort('descricao')" (keydown.enter)="onSort('descricao')" (keydown.space)="onSort('descricao'); $event.preventDefault()">
+                Descrição <img *ngIf="orderFields[1]?.current" [src]="orderFields[1].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th id="categoria" scope="col" role="button" tabindex="0"
+                  [attr.aria-sort]="orderFields[2]?.current ? (orderFields[2]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                  aria-label="Ordenar por categoria"
+                  (click)="onSort('categoria')" (keydown.enter)="onSort('categoria')" (keydown.space)="onSort('categoria'); $event.preventDefault()">
+                Categoria <img *ngIf="orderFields[2]?.current" [src]="orderFields[2].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th id="tamanho" scope="col" role="button" tabindex="0"
+                  [attr.aria-sort]="orderFields[3]?.current ? (orderFields[3]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                  aria-label="Ordenar por tamanho"
+                  (click)="onSort('tamanho')" (keydown.enter)="onSort('tamanho')" (keydown.space)="onSort('tamanho'); $event.preventDefault()">
+                Tamanho <img *ngIf="orderFields[3]?.current" [src]="orderFields[3].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th id="preco" scope="col" role="button" tabindex="0"
+                  [attr.aria-sort]="orderFields[4]?.current ? (orderFields[4]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                  aria-label="Ordenar por preco"
+                  (click)="onSort('preco')" (keydown.enter)="onSort('preco')" (keydown.space)="onSort('preco'); $event.preventDefault()">
+                Preço <img *ngIf="orderFields[4]?.current" [src]="orderFields[4].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th id="estoque" scope="col" role="button" tabindex="0"
+                  [attr.aria-sort]="orderFields[5]?.current ? (orderFields[5]?.sortAsc ? 'ascending' : 'descending') : 'none'"
+                  aria-label="Ordenar por estoque"
+                  (click)="onSort('estoque')" (keydown.enter)="onSort('estoque')" (keydown.space)="onSort('estoque'); $event.preventDefault()">
+                Estoque <img *ngIf="orderFields[5]?.current" [src]="orderFields[5].arrow" alt="" aria-hidden="true" />
+              </th>
+              <th scope="col" class="crud-table__actions-header">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!loading && collectionCustomPagination.data?.length === 0">
+              <td colspan="8" class="text-center text-muted">Nenhum registro encontrado</td>
+            </tr>
+            <tr *ngFor="let item of collectionCustomPagination.data | paginate: configCustomPagination"
+                [class.produto-row--lancamento]="item.lancamento">
+              <td class="produto-td-foto">
+                <button
+                  *ngIf="item.fotoUrl"
+                  type="button"
+                  class="produto-thumb-btn"
+                  title="Ampliar foto"
+                  [attr.aria-label]="'Ampliar foto de ' + item.descricao"
+                  (click)="abrirZoom(templateZoom, item)">
+                  <img class="produto-thumb" [src]="item.fotoUrl" [alt]="item.descricao" />
+                  <span class="produto-thumb-lancamento" *ngIf="item.lancamento" aria-hidden="true">
+                    <i class="fas fa-star"></i>
+                  </span>
+                  <span class="produto-thumb-zoom" aria-hidden="true">
+                    <i class="fas fa-search-plus"></i>
+                  </span>
+                </button>
+                <span *ngIf="!item.fotoUrl" class="text-muted">—</span>
+              </td>
+              <td>{{ item.id }}</td>
+              <td>
+                <div class="produto-desc-cell">
+                  <em class="text-item-grid">{{ item.descricao }}</em>
+                  <span class="produto-badge-novidade" *ngIf="item.favorito" title="Favorito da casa">
+                    <i class="fas fa-heart" aria-hidden="true"></i> Favorito
+                  </span>
+                  <span class="produto-badge-novidade" *ngIf="item.gourmet" title="Linha gourmet">
+                    <i class="fas fa-crown" aria-hidden="true"></i> Gourmet
+                  </span>
+                  <span class="produto-badge-novidade" *ngIf="item.sobremesaEspecial" title="Sobremesa especial">
+                    <i class="fas fa-ice-cream" aria-hidden="true"></i> Especial
+                  </span>
+                  <span class="produto-badge-novidade" *ngIf="item.lancamento" title="Novidade do cardápio">
+                    <i class="fas fa-star" aria-hidden="true"></i>
+                    Novidade
+                  </span>
+                  <span class="produto-badge-status" *ngIf="item.status && item.status !== 'DISPONIVEL'"
+                    [attr.title]="item.status === 'ESTREIA' ? (item.dataEstreia || 'Estreia') : item.status">
+                    {{ item.status === 'ESTREIA' ? 'Estreia' : (item.status === 'ESGOTADO' ? 'Esgotado' : (item.status === 'INDISPONIVEL' ? 'Indisponível' : 'Descontinuado')) }}
+                  </span>
+                </div>
+                <div *ngIf="item.sabor" class="produto-sabor">
+                  <span class="text-twitter">Sabor:</span>
+                  <em class="text-facebook">{{ item.sabor }}</em>
+                </div>
+              </td>
+              <td>{{ item.categoria }}</td>
+              <td>{{ item.tamanho }}</td>
+              <td>{{ formatPreco(item.preco) }}</td>
+              <td>{{ item.estoque }}</td>
+              <td class="crud-table__actions">
+                <button class="btn btn-primary btn-sm crud-table__action" routerLink="/produto/form/{{ item.id }}" title="Editar produto">
+                  <i class="fa fa-edit" aria-hidden="true"></i>
+                  Editar
+                </button>
+                <button class="btn btn-danger btn-sm crud-table__action" (click)="openModal(templateExcluir, item.id)" title="Excluir produto">
+                  <i class="fa fa-trash" aria-hidden="true"></i>
+                  Excluir
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pagination-controls id="customPaginate" [maxSize]="maxSize" (pageChange)="onPageChange($event)"
+        [previousLabel]="labels.previousLabel" [nextLabel]="labels.nextLabel">
+      </pagination-controls>
+    </div>
+
+    <!-- ==================== MODO GALERIA ==================== -->
+    <div class="produto-galeria" *ngIf="modoVisualizacao === 'galeria'" [attr.data-animating]="galeriaAnimando">
+      <div *ngIf="!loading && (!collectionCustomPagination.data || collectionCustomPagination.data.length === 0)"
+           class="produto-galeria__empty text-muted">
+        Nenhum registro encontrado
+      </div>
+
+      <div class="produto-galeria__scroll" *ngIf="collectionCustomPagination.data?.length">
+        <div class="produto-galeria__grid">
+          <article
+            class="produto-galeria-card"
+            [class.produto-galeria-card--lancamento]="item.lancamento"
+            *ngFor="let item of collectionCustomPagination.data | paginate: configGaleriaPagination"
+            (click)="abrirSpotlight(item)"
+            (keydown.enter)="abrirSpotlight(item)"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'Abrir destaque de ' + item.descricao">
+
+            <div class="produto-galeria-card__media">
+              <img
+                *ngIf="item.fotoUrl"
+                class="produto-galeria-card__img"
+                [src]="item.fotoUrl"
+                [alt]="item.descricao" />
+              <div *ngIf="!item.fotoUrl" class="produto-galeria-card__placeholder">
+                <i class="fas fa-image" aria-hidden="true"></i>
+              </div>
+              <span class="produto-galeria-card__badge" *ngIf="item.categoria">{{ item.categoria }}</span>
+              <span class="produto-galeria-card__ribbon" *ngIf="item.lancamento" title="Novidade do cardápio">
+                <i class="fas fa-star" aria-hidden="true"></i>
+                Novidade
+              </span>
+              <span class="produto-galeria-card__hint" aria-hidden="true">
+                <i class="fas fa-expand"></i>
+              </span>
+            </div>
+
+            <div class="produto-galeria-card__body">
+              <h6 class="produto-galeria-card__title">
+                {{ item.descricao }}
+                <span class="produto-badge-novidade produto-badge-novidade--compact" *ngIf="item.lancamento">
+                  Lançamento
+                </span>
+              </h6>
+              <p class="produto-galeria-card__sabor" *ngIf="item.sabor">{{ item.sabor }}</p>
+              <div class="produto-galeria-card__meta">
+                <strong class="produto-galeria-card__preco">{{ formatPreco(item.preco) }}</strong>
+                <span class="produto-galeria-card__estoque">Estoque: {{ item.estoque }}</span>
+              </div>
+              <div class="produto-galeria-card__actions" (click)="$event.stopPropagation()">
+                <button class="btn btn-primary btn-sm" routerLink="/produto/form/{{ item.id }}" title="Editar">
+                  <i class="fa fa-edit" aria-hidden="true"></i>
+                </button>
+                <button class="btn btn-danger btn-sm" (click)="openModal(templateExcluir, item.id)" title="Excluir">
+                  <i class="fa fa-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <pagination-controls
+        *ngIf="collectionCustomPagination.data?.length"
+        id="galeriaPaginate"
+        class="produto-galeria__pager"
+        [maxSize]="maxSize"
+        (pageChange)="onGaleriaPageChange($event)"
+        [previousLabel]="labels.previousLabel"
+        [nextLabel]="labels.nextLabel">
+      </pagination-controls>
+    </div>
+  </div>
+
+  <ng-template #templateExcluir>
+    <div class="modal-body text-center" role="dialog" aria-modal="true" aria-labelledby="produtoExcluirTitle">
+      <p id="produtoExcluirTitle">Confirma a exclusão?</p>
+      <button type="button" class="btn btn-default" (click)="confirm()">Sim</button>
+      <button type="button" class="btn btn-primary" (click)="decline()">Não</button>
+    </div>
+  </ng-template>
+
+  <ng-template #templateZoom>
+    <div class="produto-zoom-modal" role="dialog" aria-modal="true" aria-labelledby="produtoZoomTitle">
+      <div class="produto-zoom-modal__header">
+        <h5 id="produtoZoomTitle" class="mb-0">{{ produtoZoom?.descricao }}</h5>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharZoom()"></button>
+      </div>
+      <div class="produto-zoom-modal__body">
+        <img
+          *ngIf="produtoZoom?.fotoUrl"
+          class="produto-zoom-modal__img"
+          [src]="produtoZoom.fotoUrl"
+          [alt]="produtoZoom.descricao" />
+        <div class="produto-zoom-modal__meta" *ngIf="produtoZoom">
+          <span *ngIf="produtoZoom.categoria">{{ produtoZoom.categoria }}</span>
+          <span *ngIf="produtoZoom.sabor"> · {{ produtoZoom.sabor }}</span>
+          <span *ngIf="produtoZoom.preco != null"> · {{ formatPreco(produtoZoom.preco) }}</span>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Spotlight / lightbox da galeria -->
+  <div
+    class="produto-spotlight"
+    *ngIf="spotlightAberto && spotlightProduto"
+    (click)="fecharSpotlight()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'Destaque: ' + spotlightProduto.descricao">
+
+    <div class="produto-spotlight__panel" (click)="$event.stopPropagation()" [class.is-enter]="!galeriaAnimando">
+      <button type="button" class="produto-spotlight__close" aria-label="Fechar" (click)="fecharSpotlight()">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+
+      <button
+        type="button"
+        class="produto-spotlight__nav produto-spotlight__nav--prev"
+        (click)="spotlightAnterior()"
+        [disabled]="!podeSpotlightAnterior"
+        aria-label="Produto anterior">
+        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+      </button>
+
+      <button
+        type="button"
+        class="produto-spotlight__nav produto-spotlight__nav--next"
+        (click)="spotlightProximo()"
+        [disabled]="!podeSpotlightProximo"
+        aria-label="Próximo produto">
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      </button>
+
+      <div class="produto-spotlight__layout">
+        <div class="produto-spotlight__media">
+          <img
+            *ngIf="spotlightProduto.fotoUrl"
+            [src]="spotlightProduto.fotoUrl"
+            [alt]="spotlightProduto.descricao"
+            class="produto-spotlight__img" />
+          <div *ngIf="!spotlightProduto.fotoUrl" class="produto-spotlight__placeholder">
+            <i class="fas fa-image" aria-hidden="true"></i>
+            Sem foto
+          </div>
+        </div>
+
+        <div class="produto-spotlight__info">
+          <div class="produto-spotlight__tags">
+            <span class="produto-spotlight__categoria" *ngIf="spotlightProduto.categoria">
+              {{ spotlightProduto.categoria }}
+            </span>
+            <span class="produto-spotlight__novidade" *ngIf="spotlightProduto.lancamento">
+              <i class="fas fa-star" aria-hidden="true"></i>
+              Novidade · Lançamento
+            </span>
+          </div>
+          <h3 class="produto-spotlight__title">{{ spotlightProduto.descricao }}</h3>
+          <p class="produto-spotlight__sabor" *ngIf="spotlightProduto.sabor">
+            Sabor: <strong>{{ spotlightProduto.sabor }}</strong>
+          </p>
+
+          <dl class="produto-spotlight__details">
+            <div>
+              <dt>Código</dt>
+              <dd>{{ spotlightProduto.id }}</dd>
+            </div>
+            <div>
+              <dt>Tamanho</dt>
+              <dd>{{ spotlightProduto.tamanho || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Preço</dt>
+              <dd class="produto-spotlight__preco">{{ formatPreco(spotlightProduto.preco) }}</dd>
+            </div>
+            <div>
+              <dt>Estoque</dt>
+              <dd>{{ spotlightProduto.estoque }}</dd>
+            </div>
+          </dl>
+
+          <div class="produto-spotlight__actions">
+            <a class="btn btn-primary" [routerLink]="['/produto/form', spotlightProduto.id]" (click)="fecharSpotlight()">
+              <i class="fa fa-edit" aria-hidden="true"></i> Editar
+            </a>
+            <button type="button" class="btn btn-outline-light" (click)="fecharSpotlight()">
+              Fechar
+            </button>
+          </div>
+
+          <p class="produto-spotlight__counter">
+            {{ spotlightIndex + 1 }} / {{ produtosGaleria.length }}
+            <span class="produto-spotlight__keys">← → para navegar · Esc para fechar</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="produto-spotlight__filmstrip" *ngIf="produtosGaleria.length > 1">
+        <button
+          type="button"
+          class="produto-spotlight__thumb"
+          *ngFor="let p of produtosGaleria; let i = index"
+          [class.is-active]="i === spotlightIndex"
+          (click)="irParaSpotlight(i)"
+          [attr.aria-label]="'Ir para ' + p.descricao"
+          [attr.title]="p.descricao">
+          <img *ngIf="p.fotoUrl" [src]="p.fotoUrl" [alt]="p.descricao" />
+          <span *ngIf="!p.fotoUrl" class="produto-spotlight__thumb-empty">{{ i + 1 }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

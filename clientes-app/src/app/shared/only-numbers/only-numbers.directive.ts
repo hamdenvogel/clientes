@@ -3,7 +3,7 @@ import { Directive, ElementRef, HostListener } from '@angular/core';
 @Directive({
   selector: '[appOnlyNumbers]'
 })
-export default class OnlyNumbersDirective {
+export class OnlyNumbersDirective {
 
   private specialKeys = [
     'Backspace', 'Delete', 'Tab', 'Enter', 'Escape', 'Home',
