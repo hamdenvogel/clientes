@@ -42,6 +42,18 @@ public class Produto {
 	@Column(name = "sabor", length = 100)
 	private String sabor;
 
+	/** Código do flyer / referência interna (ex.: 635). */
+	@Column(name = "codigo_referencia", length = 20)
+	private String codigoReferencia;
+
+	/** Ingredientes, opções ou composição do kit. */
+	@Column(name = "detalhes", length = 1000)
+	private String detalhes;
+
+	/** Pessoas aproximadas (kits natalinos); null nos demais. */
+	@Column(name = "serve_pessoas")
+	private Integer servePessoas;
+
 	@Column(name = "preco_unitario")
 	@NotNull(message = "{campo.preco.obrigatorio}")
 	private BigDecimal preco;

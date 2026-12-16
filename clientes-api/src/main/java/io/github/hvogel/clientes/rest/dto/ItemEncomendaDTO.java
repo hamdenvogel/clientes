@@ -8,6 +8,8 @@ public class ItemEncomendaDTO {
 	private String produtoDescricao;
 	private Integer quantidade;
 	private BigDecimal precoUnitario;
+	private BigDecimal descontoValor;
+	private String descontoTipo;
 	private BigDecimal subtotal;
 
 	public Integer getId() { return id; }
@@ -20,6 +22,10 @@ public class ItemEncomendaDTO {
 	public void setQuantidade(Integer quantidade) { this.quantidade = quantidade; }
 	public BigDecimal getPrecoUnitario() { return precoUnitario; }
 	public void setPrecoUnitario(BigDecimal precoUnitario) { this.precoUnitario = precoUnitario; }
+	public BigDecimal getDescontoValor() { return descontoValor; }
+	public void setDescontoValor(BigDecimal descontoValor) { this.descontoValor = descontoValor; }
+	public String getDescontoTipo() { return descontoTipo; }
+	public void setDescontoTipo(String descontoTipo) { this.descontoTipo = descontoTipo; }
 	public BigDecimal getSubtotal() { return subtotal; }
 	public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
 }

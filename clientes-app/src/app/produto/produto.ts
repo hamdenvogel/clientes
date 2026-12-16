@@ -8,6 +8,12 @@ export class Produto {
   categoria: string;
   tamanho: string;
   sabor: string;
+  /** Código do flyer / referência (ex.: 635). */
+  codigoReferencia?: string;
+  /** Ingredientes, opções ou composição do kit. */
+  detalhes?: string;
+  /** Pessoas aproximadas (kits). */
+  servePessoas?: number;
   preco: number;
   estoque: number;
   /** true = novidade / lançamento do cardápio */

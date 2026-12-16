@@ -7,6 +7,7 @@ import { AlertMessageModule } from '../alert-message/alert-message.module';
 import { BrindeFormComponent } from './brinde-form/brinde-form.component';
 import { BrindeListaComponent } from './brinde-lista/brinde-lista.component';
 import { BrindeRoutingModule } from './brinde-routing.module';
+import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   declarations: [
@@ -19,7 +20,8 @@ import { BrindeRoutingModule } from './brinde-routing.module';
     RouterModule,
     BrindeRoutingModule,
     ModalModule.forRoot(),
-    AlertMessageModule
+    AlertMessageModule,
+    SharedModule
   ],
   exports: [
     BrindeListaComponent,

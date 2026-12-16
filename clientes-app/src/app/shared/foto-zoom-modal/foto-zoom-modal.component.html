@@ -1,0 +1,17 @@
+<div class="foto-zoom" *ngIf="aberto && src" role="dialog" aria-modal="true"
+  [attr.aria-label]="titulo"
+  (click)="onFechar()">
+  <div class="foto-zoom__panel" (click)="$event.stopPropagation()">
+    <header class="foto-zoom__head">
+      <h5>{{ titulo }}</h5>
+      <button type="button" class="foto-zoom__close" (click)="onFechar()"
+        aria-label="Fechar (Esc)">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="foto-zoom__body">
+      <img [src]="src" [alt]="alt" />
+    </div>
+    <p class="foto-zoom__hint">Esc ou X para fechar</p>
+  </div>
+</div>

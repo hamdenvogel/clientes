@@ -15,10 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import io.github.hvogel.clientes.config.IfoodShippingProperties;
+import io.github.hvogel.clientes.enums.StatusCobranca;
 import io.github.hvogel.clientes.enums.StatusEncomenda;
 import io.github.hvogel.clientes.enums.StatusEntrega;
 import io.github.hvogel.clientes.enums.TipoEntrega;
 import io.github.hvogel.clientes.model.entity.Cliente;
+import io.github.hvogel.clientes.model.entity.Cobranca;
 import io.github.hvogel.clientes.model.entity.Encomenda;
 import io.github.hvogel.clientes.model.entity.Entrega;
 import io.github.hvogel.clientes.model.repository.EncomendaRepository;
@@ -42,13 +44,16 @@ public class EntregaServiceImpl implements EntregaService {
 	private final EncomendaRepository encomendaRepository;
 	private final CobrancaService cobrancaService;
 	private final IfoodShippingProperties shippingProperties;
+	private final EnderecoClienteValidator enderecoClienteValidator;
 
 	public EntregaServiceImpl(EntregaRepository repository, EncomendaRepository encomendaRepository,
-			CobrancaService cobrancaService, IfoodShippingProperties shippingProperties) {
+			CobrancaService cobrancaService, IfoodShippingProperties shippingProperties,
+			EnderecoClienteValidator enderecoClienteValidator) {
 		this.repository = repository;
 		this.encomendaRepository = encomendaRepository;
 		this.cobrancaService = cobrancaService;
 		this.shippingProperties = shippingProperties;
+		this.enderecoClienteValidator = enderecoClienteValidator;
 	}
 
 	@Override
@@ -76,6 +81,9 @@ public class EntregaServiceImpl implements EntregaService {
 		}
 
 		Cliente cliente = encomenda.getCliente();
+		if (tipo == TipoEntrega.ENTREGA_ENDERECO) {
+			enderecoClienteValidator.validarOuFalhar(cliente);
+		}
 		BigDecimal frete = FreteDevCalculator.calcular(tipo, cliente, shippingProperties);
 
 		Entrega entrega = new Entrega();
@@ -90,8 +98,8 @@ public class EntregaServiceImpl implements EntregaService {
 			entrega.setObservacao("Retirada na loja.");
 			entrega.setProgressoRota(BigDecimal.ZERO);
 		} else {
-			BigDecimal[] loja = FreteDevCalculator.coordenadasLoja(shippingProperties);
 			BigDecimal[] destino = FreteDevCalculator.coordenadasDestino(cliente, shippingProperties);
+			BigDecimal[] loja = FreteDevCalculator.coordenadasLojaParaMapa(cliente, shippingProperties);
 			int idx = ThreadLocalRandom.current().nextInt(PARCEIROS.length);
 			entrega.setStatus(StatusEntrega.AGUARDANDO_PARCEIRO);
 			entrega.setParceiroNome(PARCEIROS[idx]);
@@ -100,8 +108,8 @@ public class EntregaServiceImpl implements EntregaService {
 			entrega.setLojaLng(loja[1]);
 			entrega.setDestinoLat(destino[0]);
 			entrega.setDestinoLng(destino[1]);
-			entrega.setAtualLat(loja[0].add(new BigDecimal("0.014")).setScale(7, RoundingMode.HALF_UP));
-			entrega.setAtualLng(loja[1].subtract(new BigDecimal("0.010")).setScale(7, RoundingMode.HALF_UP));
+			entrega.setAtualLat(loja[0].add(new BigDecimal("0.004")).setScale(7, RoundingMode.HALF_UP));
+			entrega.setAtualLng(loja[1].subtract(new BigDecimal("0.003")).setScale(7, RoundingMode.HALF_UP));
 			entrega.setProgressoRota(BigDecimal.ZERO);
 			entrega.setObservacao("Entrega iFood — rastreio em andamento.");
 		}
@@ -116,13 +124,15 @@ public class EntregaServiceImpl implements EntregaService {
 	}
 
 	@Override
+	@Transactional
 	public Optional<Entrega> obterPorId(Integer id) {
-		return repository.findById(id);
+		return repository.findById(id).map(this::recalibrarCoordenadasSeNecessario);
 	}
 
 	@Override
+	@Transactional
 	public Optional<Entrega> obterPorEncomenda(Integer encomendaId) {
-		return repository.findByEncomendaId(encomendaId);
+		return repository.findByEncomendaId(encomendaId).map(this::recalibrarCoordenadasSeNecessario);
 	}
 
 	@Override
@@ -135,6 +145,13 @@ public class EntregaServiceImpl implements EntregaService {
 	public Entrega avancarRastreio(Integer entregaId) {
 		Entrega entrega = repository.findById(entregaId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Messages.ENTREGA_NAO_ENCONTRADA));
+		// Retirada na loja e entrega no endereço só avançam com cobrança PAGA.
+		if (!cobrancaPagaDaEntrega(entrega)) {
+			String msg = entrega.getTipo() == TipoEntrega.RETIRADA_LOJA
+					? "Pagamento pendente — confirme a cobrança antes de confirmar a retirada."
+					: "Pagamento pendente — confirme a cobrança antes de avançar a entrega.";
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
+		}
 		avancarUmPasso(entrega);
 		return repository.save(entrega);
 	}
@@ -149,6 +166,14 @@ public class EntregaServiceImpl implements EntregaService {
 			return entrega;
 		}
 		if (entrega.getStatus() == StatusEntrega.ENTREGUE || entrega.getStatus() == StatusEntrega.CANCELADA) {
+			return entrega;
+		}
+		// Sem pagamento confirmado o parceiro não sai — evita “entregue” com cobrança pendente.
+		if (!cobrancaPagaDaEntrega(entrega)) {
+			if (entrega.getObservacao() == null || !entrega.getObservacao().contains("Aguardando pagamento")) {
+				entrega.setObservacao("Aguardando pagamento para liberar o parceiro iFood.");
+				return repository.save(entrega);
+			}
 			return entrega;
 		}
 
@@ -220,12 +245,82 @@ public class EntregaServiceImpl implements EntregaService {
 		return min + rnd.nextInt(Math.max(1, max - min + 1));
 	}
 
+	/**
+	 * Entregas antigas podiam ter destino deslocado da loja SP.
+	 * Recalibra para o CEP/cidade cadastrados e reposiciona a moto na rota.
+	 */
+	private Entrega recalibrarCoordenadasSeNecessario(Entrega entrega) {
+		if (entrega == null || entrega.getTipo() != TipoEntrega.ENTREGA_ENDERECO) {
+			return entrega;
+		}
+		Cliente cliente = entrega.getCliente();
+		if (cliente == null) {
+			return entrega;
+		}
+		BigDecimal[] destino = FreteDevCalculator.coordenadasDestino(cliente, shippingProperties);
+		BigDecimal[] loja = FreteDevCalculator.coordenadasLojaParaMapa(cliente, shippingProperties);
+		boolean mudou = !mesmoPonto(entrega.getDestinoLat(), entrega.getDestinoLng(), destino[0], destino[1])
+				|| !mesmoPonto(entrega.getLojaLat(), entrega.getLojaLng(), loja[0], loja[1]);
+		if (!mudou) {
+			return entrega;
+		}
+		entrega.setDestinoLat(destino[0]);
+		entrega.setDestinoLng(destino[1]);
+		entrega.setLojaLat(loja[0]);
+		entrega.setLojaLng(loja[1]);
+		reposicionarMotoNaRota(entrega);
+		entrega.setEnderecoEntrega(FreteDevCalculator.montarEndereco(cliente));
+		return repository.save(entrega);
+	}
+
+	private boolean mesmoPonto(BigDecimal latA, BigDecimal lngA, BigDecimal latB, BigDecimal lngB) {
+		if (latA == null || lngA == null || latB == null || lngB == null) {
+			return false;
+		}
+		return latA.subtract(latB).abs().compareTo(new BigDecimal("0.008")) < 0
+				&& lngA.subtract(lngB).abs().compareTo(new BigDecimal("0.008")) < 0;
+	}
+
+	private void reposicionarMotoNaRota(Entrega entrega) {
+		StatusEntrega status = entrega.getStatus();
+		if (status == StatusEntrega.ENTREGUE) {
+			entrega.setAtualLat(entrega.getDestinoLat());
+			entrega.setAtualLng(entrega.getDestinoLng());
+			return;
+		}
+		if (status == StatusEntrega.NO_LOCAL || status == StatusEntrega.AGUARDANDO_PARCEIRO) {
+			entrega.setAtualLat(entrega.getLojaLat());
+			entrega.setAtualLng(entrega.getLojaLng());
+			if (status == StatusEntrega.AGUARDANDO_PARCEIRO) {
+				entrega.setAtualLat(entrega.getLojaLat().add(new BigDecimal("0.004")).setScale(7, RoundingMode.HALF_UP));
+				entrega.setAtualLng(entrega.getLojaLng().subtract(new BigDecimal("0.003")).setScale(7, RoundingMode.HALF_UP));
+			}
+			return;
+		}
+		BigDecimal prog = nvl(entrega.getProgressoRota());
+		if (status == StatusEntrega.A_CAMINHO_LOJA) {
+			BigDecimal t = prog.divide(new BigDecimal("50.00"), 4, RoundingMode.HALF_UP).min(BigDecimal.ONE);
+			BigDecimal startLat = entrega.getLojaLat().add(new BigDecimal("0.004"));
+			BigDecimal startLng = entrega.getLojaLng().subtract(new BigDecimal("0.003"));
+			entrega.setAtualLat(lerp(startLat, entrega.getLojaLat(), t));
+			entrega.setAtualLng(lerp(startLng, entrega.getLojaLng(), t));
+			return;
+		}
+		if (status == StatusEntrega.A_CAMINHO_CLIENTE) {
+			BigDecimal t = prog.subtract(new BigDecimal("50.00"))
+					.divide(new BigDecimal("50.00"), 4, RoundingMode.HALF_UP);
+			entrega.setAtualLat(lerp(entrega.getLojaLat(), entrega.getDestinoLat(), t));
+			entrega.setAtualLng(lerp(entrega.getLojaLng(), entrega.getDestinoLng(), t));
+		}
+	}
+
 	private void avancarUmPasso(Entrega entrega) {
 		if (entrega.getTipo() == TipoEntrega.RETIRADA_LOJA) {
 			if (entrega.getStatus() == StatusEntrega.AGUARDANDO_RETIRADA) {
 				entrega.setStatus(StatusEntrega.RETIRADA);
 				entrega.setEntregueEm(LocalDateTime.now());
 				entrega.setProgressoRota(new BigDecimal("100.00"));
+				marcarEncomendaEntregue(entrega);
 			}
 			return;
 		}
@@ -269,6 +364,7 @@ public class EntregaServiceImpl implements EntregaService {
 				entrega.setAtualLat(entrega.getDestinoLat());
 				entrega.setAtualLng(entrega.getDestinoLng());
 				entrega.setEntregueEm(LocalDateTime.now());
+				marcarEncomendaEntregue(entrega);
 			} else {
 				entrega.setProgressoRota(progCli.min(new BigDecimal("93.00")));
 				BigDecimal t = nvl(entrega.getProgressoRota()).subtract(new BigDecimal("50.00"))
@@ -283,6 +379,30 @@ public class EntregaServiceImpl implements EntregaService {
 		default:
 			break;
 		}
+	}
+
+	/** Fecha o ciclo operacional: retirada/entrega concluída → encomenda ENTREGUE. */
+	private void marcarEncomendaEntregue(Entrega entrega) {
+		Encomenda encomenda = entrega != null ? entrega.getEncomenda() : null;
+		if (encomenda == null || encomenda.getId() == null) {
+			return;
+		}
+		if (encomenda.getStatus() == StatusEncomenda.ENTREGUE
+				|| encomenda.getStatus() == StatusEncomenda.CANCELADA) {
+			return;
+		}
+		encomenda.setStatus(StatusEncomenda.ENTREGUE);
+		encomendaRepository.save(encomenda);
+	}
+
+	/** Qualquer avanço de rastreio exige cobrança PAGA. */
+	private boolean cobrancaPagaDaEntrega(Entrega entrega) {
+		Encomenda encomenda = entrega != null ? entrega.getEncomenda() : null;
+		if (encomenda == null || encomenda.getId() == null) {
+			return false;
+		}
+		Optional<Cobranca> cobranca = cobrancaService.obterPorEncomenda(encomenda.getId());
+		return cobranca.isPresent() && cobranca.get().getStatus() == StatusCobranca.PAGA;
 	}
 
 	/** Pequeno ruído de GPS para a moto não "teleportar" em linha reta perfeita. */

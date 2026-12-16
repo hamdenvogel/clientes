@@ -81,9 +81,7 @@
         </div>
       </div>
 
-      <div *ngIf="loading" class="alert alert-info" role="status">Carregando dados...</div>
-
-      <div class="input-group mb-3">
+      <div class="input-group mb-3" *ngIf="!loading">
         <input
           type="text"
           class="form-control"
@@ -99,7 +97,7 @@
         </div>
       </div>
 
-      <div class="crud-table">
+      <div class="crud-table" *ngIf="!loading">
         <div class="table-responsive">
           <table id="tbl_prestadores" class="table table-hover table-striped" aria-label="Tabela de prestadores">
             <thead>
@@ -111,7 +109,10 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let item of collectionCustomPagination.data | paginate: configCustomPagination">
+              <tr *ngFor="let item of collectionCustomPagination.data | paginate: configCustomPagination"
+                class="prest-lista-row"
+                title="Duplo clique para ver detalhes"
+                (dblclick)="abrirDetalhe(item)">
                 <td>
                   <em class="text-item-grid">{{ item.nome }}</em>
                   <div id="pix" *ngIf="item.pix!=undefined">
@@ -121,7 +122,7 @@
                 </td>
                 <td>{{ formatCpf(item.cpf) }}</td>
                 <td>{{ item.dataCadastro }}</td>
-                <td class="crud-table__actions">
+                <td class="crud-table__actions" (dblclick)="$event.stopPropagation()">
                   <button class="btn btn-primary btn-sm crud-table__action" routerLink="/prestador/form/{{ item.id }}" title="Editar prestador">
                     <i class="fa fa-edit" aria-hidden="true"></i>
                     Editar
@@ -148,4 +149,70 @@
         <button type="button" class="btn btn-primary" (click)="decline()">Nao</button>
       </div>
     </ng-template>
+
+    <div class="crud-detalhe" *ngIf="modalDetalheAberto && prestadorDetalhe" role="dialog" aria-modal="true"
+      aria-labelledby="prestDetalheTitulo">
+      <div class="crud-detalhe__backdrop" (click)="fecharDetalhe()"></div>
+      <div class="crud-detalhe__panel">
+        <header class="crud-detalhe__head">
+          <div>
+            <h5 id="prestDetalheTitulo">Detalhes do prestador</h5>
+            <p *ngIf="prestadorDetalhe.id">Registro #{{ prestadorDetalhe.id }}</p>
+          </div>
+          <button type="button" class="crud-detalhe__close" (click)="fecharDetalhe()" aria-label="Fechar">
+            <i class="fas fa-times" aria-hidden="true"></i>
+          </button>
+        </header>
+
+        <div class="crud-detalhe__loading" *ngIf="carregandoDetalhe">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          Carregando detalhes...
+        </div>
+
+        <div class="crud-detalhe__body" *ngIf="!carregandoDetalhe">
+          <div class="crud-detalhe__hero">
+            <span class="crud-detalhe__avatar" aria-hidden="true">
+              <img *ngIf="prestadorDetalhe.fotoUrl" [src]="prestadorDetalhe.fotoUrl"
+                [alt]="'Foto de ' + prestadorDetalhe.nome" />
+              <ng-container *ngIf="!prestadorDetalhe.fotoUrl">{{ inicialPrestador(prestadorDetalhe.nome) }}</ng-container>
+            </span>
+            <div>
+              <strong>{{ prestadorDetalhe.nome || '—' }}</strong>
+              <small *ngIf="prestadorDetalhe.cpf">CPF {{ formatCpf(prestadorDetalhe.cpf) }}</small>
+            </div>
+          </div>
+
+          <dl class="crud-detalhe__grid">
+            <div>
+              <dt>PIX</dt>
+              <dd>{{ prestadorDetalhe.pix || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Cadastro</dt>
+              <dd>{{ prestadorDetalhe.dataCadastro || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ prestadorDetalhe.email || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Avaliação</dt>
+              <dd>{{ prestadorDetalhe.avaliacao != null ? (prestadorDetalhe.avaliacao + ' / 5') : '—' }}</dd>
+            </div>
+            <div class="crud-detalhe__full">
+              <dt>Profissão</dt>
+              <dd>{{ nomeProfissao(prestadorDetalhe) }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <footer class="crud-detalhe__foot">
+          <button type="button" class="btn btn-outline-secondary" (click)="fecharDetalhe()">Fechar</button>
+          <button type="button" class="btn btn-primary" (click)="editarDoDetalhe()">
+            <i class="fa fa-edit" aria-hidden="true"></i>
+            Editar
+          </button>
+        </footer>
+      </div>
+    </div>
   </div>

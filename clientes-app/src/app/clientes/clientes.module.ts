@@ -10,6 +10,7 @@ import { NgxPaginationModule } from 'ngx-pagination';
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { AlertMessageModule } from '../alert-message/alert-message.module';
 import { EditorModule } from "@tinymce/tinymce-angular";
+import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   declarations: [
@@ -25,7 +26,8 @@ import { EditorModule } from "@tinymce/tinymce-angular";
     RecaptchaFormsModule,
     ModalModule.forRoot(),
     AlertMessageModule,
-    EditorModule
+    EditorModule,
+    SharedModule
 
   ], exports: [
     ClientesFormComponent,

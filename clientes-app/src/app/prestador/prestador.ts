@@ -1,3 +1,4 @@
+import { SafeUrl } from '@angular/platform-browser';
 import { InfoResponse } from "../infoResponse";
 import { Profissao } from "../profissao";
 
@@ -14,4 +15,6 @@ export class Prestador {
   profissao: Profissao;
   email: string;
   data: number;
+  /** Preview local (object URL) — não vem da API. */
+  fotoUrl?: SafeUrl | string | null;
 }

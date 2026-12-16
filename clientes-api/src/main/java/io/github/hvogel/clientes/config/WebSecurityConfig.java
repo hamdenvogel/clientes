@@ -114,7 +114,7 @@ public class WebSecurityConfig {
             .requestMatchers("/api/usuarios", "/api/usuarios/**").denyAll()
             .requestMatchers("/api/clientes/**", "/api/servicos-prestados/**", "/api/prestador/**", "/api/pacote/**",
                 "/api/produtos/**", "/api/pratos-do-dia/**", "/api/destaques-do-dia/**", "/api/encomendas/**",
-                "/api/cobrancas/**", "/api/entregas/**", "/api/brindes/**")
+                "/api/cobrancas/**", "/api/entregas/**", "/api/brindes/**", "/api/relatorios/**")
             .authenticated()
             .anyRequest().authenticated());
 

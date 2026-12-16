@@ -71,9 +71,10 @@
             </div>
             <div class="col-md-3">
               <div class="form-group">
-                <label for="produtoSabor">Sabor:</label>
+                <label for="produtoSabor">Sabor / opção:</label>
                 <input type="text" class="form-control" maxlength="100"
-                  id="produtoSabor" [(ngModel)]="produto.sabor" name="sabor" />
+                  id="produtoSabor" [(ngModel)]="produto.sabor" name="sabor"
+                  placeholder="Ex.: Maracujá ou Limão" />
               </div>
             </div>
             <div class="col-md-3">
@@ -88,6 +89,33 @@
                 <label for="produtoEstoque">Estoque:</label>
                 <input type="number" class="form-control" step="1" min="0"
                   id="produtoEstoque" [(ngModel)]="produto.estoque" name="estoque" />
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-3">
+              <div class="form-group">
+                <label for="produtoCodigoRef">Código referência:</label>
+                <input type="text" class="form-control" maxlength="20"
+                  id="produtoCodigoRef" [(ngModel)]="produto.codigoReferencia" name="codigoReferencia"
+                  placeholder="Ex.: 635" />
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-group">
+                <label for="produtoServePessoas">Serve (pessoas):</label>
+                <input type="number" class="form-control" step="1" min="0"
+                  id="produtoServePessoas" [(ngModel)]="produto.servePessoas" name="servePessoas"
+                  placeholder="Kits" />
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="produtoDetalhes">Detalhes / composição:</label>
+                <textarea class="form-control" rows="2" maxlength="1000"
+                  id="produtoDetalhes" [(ngModel)]="produto.detalhes" name="detalhes"
+                  placeholder="Ingredientes, opções de tamanho ou itens do kit (uma linha por item)"></textarea>
               </div>
             </div>
           </div>
@@ -167,32 +195,34 @@
         </div>
 
         <div class="col-lg-4">
-          <div class="crud-photo-panel">
+          <div class="crud-photo-panel foto-dropzone" [class.is-dragover]="dropAtivo"
+               (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDropFoto($event)">
             <div class="form-group crud-photo-preview">
               <label>Foto principal (preview)</label>
               <img class="crud-photo crud-photo--clickable"
+                   [class.crud-photo--zoomable]="!!previewPrincipal"
                    [src]="previewPrincipal || fotoNotFound"
                    alt="Preview da foto do produto"
                    role="button"
                    tabindex="0"
-                   title="Clique para escolher arquivos"
-                   (click)="inputFile.click()"
-                   (keydown.enter)="inputFile.click()"
-                   (keydown.space)="inputFile.click(); $event.preventDefault()" />
+                   [title]="previewPrincipal ? 'Clique para ampliar' : 'Clique ou arraste arquivos'"
+                   (click)="onFotoPrincipalClick(inputFile)"
+                   (keydown.enter)="onFotoPrincipalClick(inputFile)"
+                   (keydown.space)="onFotoPrincipalClick(inputFile); $event.preventDefault()" />
             </div>
 
             <div class="crud-photo-tools crud-photo-tools--side">
               <input type="file" name="file" id="produtoFotoFile" #inputFile
                      class="form-control-file crud-file-input"
-                     accept="image/png,image/jpeg,image/webp"
+                     [attr.accept]="fotoAccept"
                      multiple (change)="selectFiles($event)" />
               <label class="btn btn-primary crud-file-button" for="produtoFotoFile">
                 <i class="fas fa-upload"></i>
                 Escolher arquivo(s)
               </label>
               <small class="crud-file-name">{{ getSelectedFileName() }}</small>
-              <small class="text-muted d-block mt-1">
-                JPG/PNG/WEBP, até <strong>5 MB</strong> cada.
+              <small class="foto-dropzone__hint d-block mt-1">
+                Arraste e solte aqui · JPG/PNG/WEBP · até <strong>5 MB</strong> cada.
                 No cadastro novo, o envio ocorre após salvar.
               </small>
             </div>
@@ -263,17 +293,18 @@
     </form>
   </div>
 
-  <div class="produto-preview-lightbox"
-       *ngIf="lightboxUrl"
-       (click)="fecharPreview()"
-       role="dialog"
-       aria-modal="true"
-       aria-label="Preview ampliado da foto">
-    <div class="produto-preview-lightbox__panel" (click)="$event.stopPropagation()">
-      <button type="button" class="produto-preview-lightbox__close" aria-label="Fechar" (click)="fecharPreview()">
-        <i class="fas fa-times" aria-hidden="true"></i>
-      </button>
-      <img [src]="lightboxUrl" alt="Preview ampliado" />
-    </div>
-  </div>
 </div>
+
+<app-foto-invalida-modal
+  [aberto]="modalFotoInvalida"
+  [problemas]="problemasFoto"
+  (fechar)="fecharModalFoto()">
+</app-foto-invalida-modal>
+
+<app-foto-zoom-modal
+  [aberto]="!!lightboxUrl"
+  [src]="lightboxUrl"
+  [alt]="produto?.descricao || 'Foto do produto'"
+  [titulo]="produto?.descricao || 'Foto do produto'"
+  (fechar)="fecharPreview()">
+</app-foto-zoom-modal>

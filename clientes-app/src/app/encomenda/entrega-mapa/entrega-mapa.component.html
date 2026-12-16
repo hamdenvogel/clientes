@@ -35,7 +35,31 @@
       <span *ngIf="entrega?.enderecoEntrega" class="enc-leaflet__addr">
         <i class="fas fa-map-marker-alt"></i> {{ entrega.enderecoEntrega }}
       </span>
-      <span class="enc-leaflet__credit">OpenStreetMap</span>
+    </div>
+  </div>
+
+  <div class="enc-entregue-modal" *ngIf="modalEntregueAberto" role="dialog" aria-modal="true"
+    aria-labelledby="encEntregueTitulo">
+    <div class="enc-entregue-modal__backdrop" (click)="fecharModalEntregue()"></div>
+    <div class="enc-entregue-modal__panel" (click)="$event.stopPropagation()">
+      <div class="enc-entregue-modal__burst" aria-hidden="true"></div>
+      <div class="enc-entregue-modal__icon" aria-hidden="true">
+        <i class="fas fa-check"></i>
+      </div>
+      <p class="enc-entregue-modal__eyebrow">Pedido no destino</p>
+      <h3 id="encEntregueTitulo">Entregue com sucesso!</h3>
+      <p class="enc-entregue-modal__msg">
+        Seu pedido chegou ao endereço e foi entregue.
+        <span *ngIf="entrega?.parceiroNome"> Parceiro: <strong>{{ entrega.parceiroNome }}</strong>.</span>
+      </p>
+      <p class="enc-entregue-modal__addr" *ngIf="entrega?.enderecoEntrega">
+        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+        {{ entrega.enderecoEntrega }}
+      </p>
+      <button type="button" class="enc-entregue-modal__cta" (click)="fecharModalEntregue()">
+        <i class="fas fa-thumbs-up" aria-hidden="true"></i>
+        Ok, entendi
+      </button>
     </div>
   </div>
 </div>

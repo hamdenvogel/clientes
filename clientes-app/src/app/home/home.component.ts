@@ -1,17 +1,11 @@
 import { ProdutoService } from './../produto.service';
 import { TotalProdutos } from './../produto/totalProdutos';
 import { Produto } from './../produto/produto';
-import { PrestadorService } from './../prestador.service';
 import { InfoService } from './../info.service';
-import { TotalUsuarios } from './../clientes/totalUsuarios';
-import { UsuariosService } from './../usuarios.service';
-import { TotalServicos } from './../clientes/totalServicos';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ClientesService } from '../clientes.service';
 import { TotalClientes } from '../clientes/totalClientes';
-import { ServicoPrestadoService } from '../servico-prestado.service';
-import { TotalPrestadores } from '../prestador/totalPrestadores';
 import { PratoDoDia } from '../prato-do-dia/prato-do-dia';
 import { PratoDoDiaService } from '../prato-do-dia.service';
 import { DestaqueDoDia } from '../destaque-do-dia/destaque-do-dia';
@@ -27,12 +21,6 @@ import { CobrancaService } from '../cobranca.service';
 export class HomeComponent implements OnInit, OnDestroy {
   totalClientes: TotalClientes;
   totalClientesCadastrados: number;
-  totalServicos: TotalServicos;
-  totalServicosCadastrados: number;
-  totalUsuarios: TotalUsuarios;
-  totalUsuariosCadastrados: number;
-  totalPrestadores: TotalPrestadores;
-  totalPrestadoresCadastrados: number;
   totalProdutos: TotalProdutos;
   totalProdutosCadastrados: number;
   lancamentosDestaque: Produto[] = [];
@@ -54,10 +42,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   constructor(
     private clienteService: ClientesService,
-    private servicosPrestadosService: ServicoPrestadoService,
-    private usuarioService: UsuariosService,
     private infoService: InfoService,
-    private prestadorService: PrestadorService,
     private produtoService: ProdutoService,
     private pratoDoDiaService: PratoDoDiaService,
     private destaqueDoDiaService: DestaqueDoDiaService,
@@ -66,9 +51,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     private sanitizer: DomSanitizer
   ) {
     this.totalClientes = new TotalClientes();
-    this.totalServicos = new TotalServicos();
-    this.totalUsuarios = new TotalUsuarios();
-    this.totalPrestadores = new TotalPrestadores();
     this.totalProdutos = new TotalProdutos();
   }
 
@@ -78,27 +60,6 @@ export class HomeComponent implements OnInit, OnDestroy {
       .subscribe(resposta => {
         this.totalClientes = resposta;
         this.totalClientesCadastrados = this.totalClientes.totalClientes;
-      });
-
-    this.servicosPrestadosService
-      .totalServicos()
-      .subscribe(resposta => {
-        this.totalServicos = resposta;
-        this.totalServicosCadastrados = this.totalServicos.totalServicos;
-      });
-
-    this.usuarioService
-      .totalUsuarios()
-      .subscribe(resposta => {
-        this.totalUsuarios = resposta;
-        this.totalUsuariosCadastrados = this.totalUsuarios.totalUsuarios;
-      });
-
-    this.prestadorService
-      .totalPrestadores()
-      .subscribe(resposta => {
-        this.totalPrestadores = resposta;
-        this.totalPrestadoresCadastrados = this.totalPrestadores.totalPrestadores;
       });
 
     this.produtoService

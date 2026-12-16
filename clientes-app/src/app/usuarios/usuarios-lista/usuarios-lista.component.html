@@ -25,9 +25,7 @@
       </button>
     </div>
 
-    <div *ngIf="loading" class="alert alert-info" role="status">Carregando dados...</div>
-
-    <div class="input-group mb-3">
+    <div class="input-group mb-3" *ngIf="!loading">
       <input
         type="text"
         class="form-control"
@@ -40,7 +38,7 @@
       </div>
     </div>
 
-    <div class="table-responsive">
+    <div class="table-responsive" *ngIf="!loading">
       <table class="table table-hover table-striped" aria-label="Tabela de usuarios cadastrados">
         <thead>
           <tr class="thead-dark">

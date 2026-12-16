@@ -1,0 +1,39 @@
+<div class="enc-modal" *ngIf="aberto" role="dialog" aria-modal="true"
+  aria-labelledby="fotoInvTitulo">
+  <div class="enc-modal__backdrop" (click)="onFechar()"></div>
+  <div class="enc-modal__panel enc-modal__panel--lembrar">
+    <header class="enc-modal__head">
+      <div>
+        <h5 id="fotoInvTitulo">{{ titulo }}</h5>
+        <p>Ajuste a imagem e tente novamente.</p>
+      </div>
+      <button type="button" class="enc-modal__close" (click)="onFechar()" aria-label="Fechar">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="enc-modal__lembrar-body">
+      <span class="enc-modal__lembrar-icon" aria-hidden="true">
+        <i class="fas fa-image"></i>
+      </span>
+      <div>
+        <strong>Arquivo fora do padrão permitido</strong>
+        <p>Use JPG, PNG ou WEBP com no máximo 5 MB.</p>
+      </div>
+    </div>
+
+    <ul class="enc-modal__issues" *ngIf="problemas?.length">
+      <li *ngFor="let p of problemas">
+        <i class="fas fa-times-circle" aria-hidden="true"></i>
+        <span>{{ p }}</span>
+      </li>
+    </ul>
+
+    <footer class="enc-modal__foot">
+      <button type="button" class="btn btn-warning" (click)="onFechar()">
+        <i class="fas fa-check" aria-hidden="true"></i>
+        Entendi
+      </button>
+    </footer>
+  </div>
+</div>

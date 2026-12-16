@@ -4,6 +4,7 @@ import { ActivatedRoute, Params, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Alert } from 'src/app/alert';
 import { Constants } from 'src/app/shared/constants';
+import { FOTO_ACCEPT_ATTR, validarArquivoFoto } from 'src/app/shared/utils/foto-upload.util';
 import { BrindeService } from '../../brinde.service';
 import { Brinde } from '../brinde';
 
@@ -20,6 +21,12 @@ export class BrindeFormComponent implements OnInit, OnDestroy {
   arquivoSelecionado: File = null;
   previewLocal: any = null;
   readonly TimeOut = Constants.TIMEOUT;
+  readonly fotoAccept = FOTO_ACCEPT_ATTR;
+  dropAtivo = false;
+  modalFotoInvalida = false;
+  modalFotoZoom = false;
+  fotoZoomSrc: any = null;
+  problemasFoto: string[] = [];
   private objectUrls: string[] = [];
 
   constructor(
@@ -57,11 +64,54 @@ export class BrindeFormComponent implements OnInit, OnDestroy {
   onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input?.files?.[0];
-    if (!file) {
+    if (input) {
+      input.value = '';
+    }
+    this.aplicarArquivoFoto(file);
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+  }
+
+  onDropFoto(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+    const file = event.dataTransfer?.files?.[0];
+    this.aplicarArquivoFoto(file);
+  }
+
+  fecharModalFoto(): void {
+    this.modalFotoInvalida = false;
+  }
+
+  abrirZoomFoto(): void {
+    if (!this.fotoExibida) {
       return;
     }
-    if (!file.type.startsWith('image/')) {
-      this.pushAlert('danger', 'Selecione uma imagem (JPEG, PNG ou WEBP).');
+    this.fotoZoomSrc = this.fotoExibida;
+    this.modalFotoZoom = true;
+  }
+
+  fecharZoomFoto(): void {
+    this.modalFotoZoom = false;
+    this.fotoZoomSrc = null;
+  }
+
+  private aplicarArquivoFoto(file: File): void {
+    const resultado = validarArquivoFoto(file);
+    if (!resultado.valido) {
+      this.problemasFoto = resultado.problemas;
+      this.modalFotoInvalida = true;
       return;
     }
     this.arquivoSelecionado = file;

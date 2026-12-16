@@ -1,11 +1,11 @@
-import { Component, OnInit, TemplateRef } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, TemplateRef } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
 import { Cliente } from '../cliente';
 import { ClientesService } from '../../clientes.service';
 import { TotalClientes } from '../totalClientes';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { of } from 'rxjs';
 import { Constants } from 'src/app/shared/constants';
 import { Alert } from 'src/app/alert';
 import { OrderFields } from 'src/app/order-fields';
@@ -17,7 +17,7 @@ import { MaskUtil } from 'src/app/shared/utils/mask.util';
   templateUrl: './clientes-lista.component.html',
   styleUrls: ['./clientes-lista.component.css']
 })
-export class ClientesListaComponent implements OnInit {
+export class ClientesListaComponent implements OnInit, OnDestroy {
 
   clientes: Cliente[] = [];
   clienteSelecionado!: Cliente;
@@ -54,11 +54,16 @@ export class ClientesListaComponent implements OnInit {
   dtInicioConsulta = "";
   dtFimConsulta = "";
   loading = true;
+  modalDetalheAberto = false;
+  clienteDetalhe: Cliente = null;
+  carregandoDetalhe = false;
+  private objectUrls: string[] = [];
 
   constructor(
     private clienteService: ClientesService,
     private router: Router,
-    private modalService: BsModalService) {
+    private modalService: BsModalService,
+    private sanitizer: DomSanitizer) {
       this.totalClientes = new TotalClientes();
     }
 
@@ -111,6 +116,10 @@ export class ClientesListaComponent implements OnInit {
         index
       })
     });
+  }
+
+  ngOnDestroy(): void {
+    this.liberarObjectUrls();
   }
 
   compare = (
@@ -343,8 +352,110 @@ export class ClientesListaComponent implements OnInit {
             this.collectionCopy.data[i].data = date;
           }
         }).add(() => this.onSort('nome'))
-        .add(() => this.loading = false);
+        .add(() => {
+          this.carregarFotos(this.collectionCustomPagination?.data || this.clientes || []);
+          this.loading = false;
+        });
       });
+  }
+
+  inicialCliente(nome: string): string {
+    return ((nome || '?').trim().charAt(0) || '?').toUpperCase();
+  }
+
+  abrirDetalhe(item: Cliente): void {
+    if (!item?.id) {
+      return;
+    }
+    this.modalDetalheAberto = true;
+    this.carregandoDetalhe = true;
+    this.clienteDetalhe = { ...item };
+    this.clienteService.getClienteById(item.id).subscribe({
+      next: (c) => {
+        this.clienteDetalhe = {
+          ...c,
+          fotoUrl: item.fotoUrl || c.fotoUrl
+        };
+        if (!this.clienteDetalhe.fotoUrl) {
+          this.carregarFotoDetalhe(this.clienteDetalhe);
+        }
+        this.carregandoDetalhe = false;
+      },
+      error: () => {
+        this.carregandoDetalhe = false;
+      }
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeDetalhe(): void {
+    if (this.modalDetalheAberto) {
+      this.fecharDetalhe();
+    }
+  }
+
+  fecharDetalhe(): void {
+    this.modalDetalheAberto = false;
+    this.clienteDetalhe = null;
+    this.carregandoDetalhe = false;
+  }
+
+  editarDoDetalhe(): void {
+    if (!this.clienteDetalhe?.id) {
+      return;
+    }
+    const id = this.clienteDetalhe.id;
+    this.fecharDetalhe();
+    this.router.navigate(['/clientes/form', id]);
+  }
+
+  private carregarFotoDetalhe(cliente: Cliente): void {
+    if (!cliente?.id) {
+      return;
+    }
+    this.clienteService.obterFoto(cliente.id).subscribe({
+      next: (blob) => {
+        if (!blob || blob.size === 0) {
+          cliente.fotoUrl = null;
+          return;
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        this.objectUrls.push(objectUrl);
+        cliente.fotoUrl = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
+      },
+      error: () => {
+        cliente.fotoUrl = null;
+      }
+    });
+  }
+
+  private carregarFotos(lista: Cliente[]): void {
+    this.liberarObjectUrls();
+    (lista || []).forEach(cliente => {
+      if (!cliente?.id) {
+        return;
+      }
+      cliente.fotoUrl = undefined;
+      this.clienteService.obterFoto(cliente.id).subscribe({
+        next: (blob) => {
+          if (!blob || blob.size === 0) {
+            cliente.fotoUrl = null;
+            return;
+          }
+          const objectUrl = URL.createObjectURL(blob);
+          this.objectUrls.push(objectUrl);
+          cliente.fotoUrl = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
+        },
+        error: () => {
+          cliente.fotoUrl = null;
+        }
+      });
+    });
+  }
+
+  private liberarObjectUrls(): void {
+    this.objectUrls.forEach(url => URL.revokeObjectURL(url));
+    this.objectUrls = [];
   }
 
   formatCpf(value: string): string {

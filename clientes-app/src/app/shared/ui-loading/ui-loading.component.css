@@ -1,0 +1,5 @@
+/* Estilos em styles-ui-loading.css (global) para evitar FOUC do loader. */
+:host {
+  display: block;
+  width: 100%;
+}

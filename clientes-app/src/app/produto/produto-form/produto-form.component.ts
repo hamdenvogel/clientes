@@ -8,6 +8,7 @@ import { ProdutoService } from '../../produto.service';
 import { Constants } from 'src/app/shared/constants';
 import { Alert } from 'src/app/alert';
 import { STATUS_PRODUTO_OPCOES, StatusProduto } from '../status-produto';
+import { FOTO_ACCEPT_ATTR, filtrarArquivosFoto } from 'src/app/shared/utils/foto-upload.util';
 
 interface PendingPreview {
   file: File;
@@ -35,12 +36,20 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
   lightboxUrl: SafeUrl | string | null = null;
   readonly fotoNotFound = Constants.fotoNotFound;
   readonly categoriasSugestao = [
-    'Pães', 'Salgados', 'Bolos', 'Doces', 'Bebidas', 'Folhados', 'Pizzas', 'Lanches'
+    'Pães', 'Salgados', 'Bolos', 'Doces', 'Bebidas', 'Folhados', 'Pizzas', 'Lanches',
+    'Carnes Natalinas', 'Acompanhamentos Natalinos', 'Doces Natalinos',
+    'Salgados Natalinos', 'Kits Natalinos'
   ];
-  readonly tamanhosSugestao = ['UN', 'PCT', 'FATIA'];
+  readonly tamanhosSugestao = ['UN', 'PCT', 'FATIA', 'KG', 'KIT', 'P', 'G'];
   readonly statusOpcoes = STATUS_PRODUTO_OPCOES;
   /** Limite por imagem (5 MB) — alinhado ao backend. */
   readonly tamanhoMaximoBytes = 5 * 1024 * 1024;
+  readonly fotoAccept = FOTO_ACCEPT_ATTR;
+  dropAtivo = false;
+  modalFotoInvalida = false;
+  problemasFoto: string[] = [];
+  /** Formulário aberto a partir de /natalinos — volta para lá ao salvar/voltar. */
+  private origemNatalinos = false;
   @ViewChild('inputFile') inputFile: ElementRef;
   private objectUrls: string[] = [];
   private lastSelectedNames = '';
@@ -94,6 +103,10 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    const query = this.activatedRoute.snapshot.queryParamMap;
+    const categoriaQuery = query.get('categoria');
+    this.origemNatalinos = query.get('origem') === 'natalinos';
+
     let params: Observable<Params> = this.activatedRoute.params;
     params.subscribe(urlParams => {
       this.id = urlParams['id'];
@@ -112,6 +125,8 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
             },
             errorResponse => this.produto = new Produto()
           );
+      } else if (categoriaQuery) {
+        this.produto.categoria = categoriaQuery;
       }
     });
   }
@@ -121,7 +136,19 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
   }
 
   voltarParaListagem() {
+    if (this.origemNatalinos) {
+      this.router.navigate(['/natalinos']);
+      return;
+    }
     this.router.navigate(['/produto/lista']);
+  }
+
+  private navegarAposSalvar(mensagem: string): void {
+    if (this.origemNatalinos) {
+      this.router.navigate(['/natalinos'], { state: { mensagem } });
+      return;
+    }
+    this.router.navigate(['/produto/lista'], { state: { mensagem } });
   }
 
   onSubmit() {
@@ -144,9 +171,7 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
           this.success = true;
           this.errors = null;
           this.enviarPendentes(this.id, () => {
-            this.router.navigate(['/produto/lista'], {
-              state: { mensagem: response.mensagem || 'Produto atualizado com sucesso.' }
-            });
+            this.navegarAposSalvar(response.mensagem || 'Produto atualizado com sucesso.');
           });
         }, errorResponse => this.handleError(errorResponse, 'Erro ao atualizar produto.'));
     } else {
@@ -157,9 +182,7 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
           this.errors = null;
           const novoId = response.id;
           this.enviarPendentes(novoId, () => {
-            this.router.navigate(['/produto/lista'], {
-              state: { mensagem: response.infoResponseDTO?.mensagem || 'Produto criado com sucesso.' }
-            });
+            this.navegarAposSalvar(response.infoResponseDTO?.mensagem || 'Produto criado com sucesso.');
           });
         }, errorResponse => this.handleError(errorResponse, 'Erro ao salvar produto.'));
     }
@@ -187,38 +210,42 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
 
   selectFiles(event: any) {
     const files: FileList = event?.target?.files;
-    if (!files?.length) {
-      return;
+    if (this.inputFile?.nativeElement) {
+      this.inputFile.nativeElement.value = '';
     }
-    const aceitos: File[] = [];
-    for (let i = 0; i < files.length; i++) {
-      const file = files.item(i);
-      if (!file) {
-        continue;
-      }
-      if (file.size > this.tamanhoMaximoBytes) {
-        this.listAlerts.push({
-          msg: `A imagem "${file.name}" excede o tamanho máximo de 5 MB.`,
-          timeout: this.TimeOut,
-          type: 'danger'
-        });
-        continue;
-      }
-      const tipo = (file.type || '').toLowerCase();
-      if (tipo && !['image/jpeg', 'image/png', 'image/webp'].includes(tipo)) {
-        this.listAlerts.push({
-          msg: `Formato não permitido em "${file.name}". Use JPG, PNG ou WEBP.`,
-          timeout: this.TimeOut,
-          type: 'danger'
-        });
-        continue;
-      }
-      aceitos.push(file);
+    this.aplicarArquivosFoto(files);
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+  }
+
+  onDropFoto(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+    this.aplicarArquivosFoto(event.dataTransfer?.files);
+  }
+
+  fecharModalFoto(): void {
+    this.modalFotoInvalida = false;
+  }
+
+  private aplicarArquivosFoto(files: FileList | File[] | null | undefined): void {
+    const { aceitos, problemas } = filtrarArquivosFoto(files);
+    if (problemas.length) {
+      this.problemasFoto = problemas;
+      this.modalFotoInvalida = true;
     }
     if (!aceitos.length) {
-      if (this.inputFile?.nativeElement) {
-        this.inputFile.nativeElement.value = '';
-      }
       return;
     }
     this.lastSelectedNames = aceitos.map(f => f.name).join(', ');
@@ -229,9 +256,6 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
         this.limparPendentes();
         this.carregarGaleria();
       });
-    }
-    if (this.inputFile?.nativeElement) {
-      this.inputFile.nativeElement.value = '';
     }
   }
 
@@ -255,11 +279,22 @@ export class ProdutoFormComponent implements OnInit, OnDestroy {
   }
 
   abrirPreviewLocal(url: SafeUrl | string) {
+    if (!url) {
+      return;
+    }
     this.lightboxUrl = url;
   }
 
   fecharPreview() {
     this.lightboxUrl = null;
+  }
+
+  onFotoPrincipalClick(inputFile: HTMLInputElement): void {
+    if (this.previewPrincipal) {
+      this.abrirPreviewLocal(this.previewPrincipal);
+      return;
+    }
+    inputFile?.click();
   }
 
   carregarGaleria() {

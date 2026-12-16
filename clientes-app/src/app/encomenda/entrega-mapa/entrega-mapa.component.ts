@@ -19,6 +19,9 @@ import { Entrega } from 'src/app/entrega/entrega';
 })
 export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy {
 
+  /** Distância (metros) em que o parceiro é considerado no destino. */
+  private static readonly RAIO_CHEGADA_M = 75;
+
   @Input() entrega: Entrega;
   @Input() motoLat: number = null;
   @Input() motoLng: number = null;
@@ -26,6 +29,8 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
   @ViewChild('mapHost', { static: false }) mapHost: ElementRef<HTMLDivElement>;
 
   maximizado = false;
+  /** Modal estilo iFood: pedido chegou / entregue. */
+  modalEntregueAberto = false;
   private map: L.Map = null;
   private routeLine: L.Polyline = null;
   private lojaMarker: L.Marker = null;
@@ -37,6 +42,10 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
   /** Depois que o usuário dá zoom/pan, não forçar fitBounds. */
   usuarioControlaZoom = false;
   private ultimaEntregaId: number = null;
+  /** Evita reabrir o modal várias vezes para a mesma entrega. */
+  private modalEntregueJaExibidoParaId: number = null;
+  /** Status visto no ciclo anterior (para detectar transição → ENTREGUE). */
+  private statusAnterior: string = null;
 
   ngAfterViewInit(): void {
     this.viewReady = true;
@@ -52,12 +61,16 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
       && +this.entrega.id !== +this.ultimaEntregaId);
     if (entregaMudou) {
       this.usuarioControlaZoom = false;
+      this.modalEntregueAberto = false;
+      this.statusAnterior = null;
       this.ensureMap(true);
+      this.verificarChegadaDestino();
       return;
     }
     if (changes['entrega'] || changes['motoLat'] || changes['motoLng']) {
       this.ensureMap(false);
       this.syncLayers(false);
+      this.verificarChegadaDestino();
     }
   }
 
@@ -108,9 +121,17 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.modalEntregueAberto) {
+      this.fecharModalEntregue();
+      return;
+    }
     if (this.maximizado) {
       this.fecharMaximizado();
     }
+  }
+
+  fecharModalEntregue(): void {
+    this.modalEntregueAberto = false;
   }
 
   private ensureMap(refit: boolean): void {
@@ -121,12 +142,12 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
     if (criando) {
       this.map = L.map(this.mapHost.nativeElement, {
         zoomControl: true,
-        attributionControl: true,
+        attributionControl: false,
         scrollWheelZoom: true
       });
       this.tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        attribution: ''
       }).addTo(this.map);
 
       this.map.on('zoomstart dragstart', () => {
@@ -148,6 +169,7 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
     }
 
     this.syncLayers(criando || (refit && !this.usuarioControlaZoom));
+    this.verificarChegadaDestino();
 
     if (criando || (refit && !this.usuarioControlaZoom)) {
       setTimeout(() => {
@@ -159,6 +181,56 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
         }
       }, 50);
     }
+  }
+
+  /**
+   * Abre o modal só na chegada ao vivo: transição para ENTREGUE
+   * ou parceiro a menos de 75 m do cliente em A_CAMINHO_CLIENTE.
+   * Não dispara ao reabrir uma entrega já concluída.
+   */
+  private verificarChegadaDestino(): void {
+    if (!this.entrega?.id || !this.temCoordenadas) {
+      return;
+    }
+    const id = +this.entrega.id;
+    const statusAtual = this.entrega.status || null;
+    const acabouDeEntregar = statusAtual === 'ENTREGUE'
+      && this.statusAnterior != null
+      && this.statusAnterior !== 'ENTREGUE';
+    const noDestino = statusAtual === 'A_CAMINHO_CLIENTE' && this.parceiroNoDestino();
+
+    this.statusAnterior = statusAtual;
+
+    if (this.modalEntregueJaExibidoParaId === id) {
+      return;
+    }
+    if (!acabouDeEntregar && !noDestino) {
+      return;
+    }
+
+    this.modalEntregueJaExibidoParaId = id;
+    this.modalEntregueAberto = true;
+  }
+
+  private parceiroNoDestino(): boolean {
+    const [motoLat, motoLng] = this.motoLatLng() as [number, number];
+    const destLat = Number(this.entrega.destinoLat);
+    const destLng = Number(this.entrega.destinoLng);
+    if (![motoLat, motoLng, destLat, destLng].every(n => Number.isFinite(n))) {
+      return false;
+    }
+    return this.distanciaMetros(motoLat, motoLng, destLat, destLng)
+      <= EntregaMapaComponent.RAIO_CHEGADA_M;
+  }
+
+  private distanciaMetros(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const toRad = (d: number) => d * Math.PI / 180;
+    const R = 6371000;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2
+      + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
   }
 
   private syncLayers(refit: boolean): void {
@@ -262,5 +334,7 @@ export class EntregaMapaComponent implements AfterViewInit, OnChanges, OnDestroy
     this.tileLayer = null;
     this.usuarioControlaZoom = false;
     this.ultimaEntregaId = null;
+    this.modalEntregueAberto = false;
+    this.statusAnterior = null;
   }
 }

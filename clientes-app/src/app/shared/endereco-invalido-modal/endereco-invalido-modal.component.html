@@ -1,0 +1,50 @@
+<div class="enc-modal" *ngIf="aberto" role="dialog" aria-modal="true"
+  aria-labelledby="endInvTitulo">
+  <div class="enc-modal__backdrop" (click)="onFechar()"></div>
+  <div class="enc-modal__panel enc-modal__panel--lembrar">
+    <header class="enc-modal__head">
+      <div>
+        <h5 id="endInvTitulo">{{ titulo }}</h5>
+        <p *ngIf="clienteNome">Cliente {{ clienteNome }}</p>
+      </div>
+      <button type="button" class="enc-modal__close" (click)="onFechar()" aria-label="Fechar">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="enc-modal__lembrar-body">
+      <span class="enc-modal__lembrar-icon" aria-hidden="true">
+        <i class="fas fa-map-marked-alt"></i>
+      </span>
+      <div>
+        <strong>Corrija o endereço antes de continuar</strong>
+        <p>{{ mensagemApoio }}</p>
+      </div>
+    </div>
+
+    <ul class="enc-modal__issues" *ngIf="problemas?.length">
+      <li *ngFor="let p of problemas">
+        <i class="fas fa-times-circle" aria-hidden="true"></i>
+        <span>{{ p }}</span>
+      </li>
+    </ul>
+
+    <p class="enc-modal__hint" *ngIf="contexto !== 'cadastro'">
+      O mapa do entregador usa CEP, cidade e UF para posicionar a rota.
+    </p>
+
+    <footer class="enc-modal__foot">
+      <button type="button" class="btn btn-outline-secondary" (click)="onFechar()">
+        Entendi
+      </button>
+      <button type="button" class="btn btn-warning" *ngIf="clienteId" (click)="onCorrigir()">
+        <i class="fas fa-user-edit" aria-hidden="true"></i>
+        Corrigir cadastro
+      </button>
+      <button type="button" class="btn btn-warning" *ngIf="!clienteId && contexto === 'cadastro'" (click)="onFechar()">
+        <i class="fas fa-pen" aria-hidden="true"></i>
+        Revisar formulário
+      </button>
+    </footer>
+  </div>
+</div>

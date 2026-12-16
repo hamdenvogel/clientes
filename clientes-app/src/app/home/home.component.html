@@ -40,7 +40,7 @@
   </section>
 
   <!-- ══ KPI CARDS ══ -->
-  <section class="stats-grid stats-grid--6" aria-label="Indicadores do sistema">
+  <section class="stats-grid stats-grid--5" aria-label="Indicadores do sistema">
     <a class="stat-card stat-card--indigo" routerLink="/encomenda/lista" title="Abrir encomendas">
       <div class="stat-card__icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></div>
       <div class="stat-card__body">
@@ -65,29 +65,21 @@
       </div>
     </a>
 
-    <a class="stat-card stat-card--green" routerLink="/prestador/lista" title="Abrir prestadores">
-      <div class="stat-card__icon"><i class="fas fa-user-tie" aria-hidden="true"></i></div>
+    <a class="stat-card stat-card--green" routerLink="/cardapio" title="Abrir cardápio">
+      <div class="stat-card__icon"><i class="fas fa-utensils" aria-hidden="true"></i></div>
       <div class="stat-card__body">
-        <span>Prestadores</span>
-        <strong>{{ totalPrestadoresCadastrados || 0 }}</strong>
+        <span>Cardápio</span>
+        <strong>{{ totalProdutosCadastrados || 0 }}</strong>
       </div>
     </a>
 
-    <a class="stat-card stat-card--pink" routerLink="/servicos-prestados/lista" title="Abrir serviços">
-      <div class="stat-card__icon"><i class="fas fa-briefcase" aria-hidden="true"></i></div>
+    <a class="stat-card stat-card--pink" routerLink="/prato-do-dia/lista" title="Abrir prato do dia">
+      <div class="stat-card__icon"><i class="fas fa-fire" aria-hidden="true"></i></div>
       <div class="stat-card__body">
-        <span>Serviços</span>
-        <strong>{{ totalServicosCadastrados || 0 }}</strong>
+        <span>Prato do dia</span>
+        <strong>{{ pratoHoje ? 1 : 0 }}</strong>
       </div>
     </a>
-
-    <div class="stat-card stat-card--amber" title="CRUD de usuários bloqueado">
-      <div class="stat-card__icon"><i class="fas fa-user-shield" aria-hidden="true"></i></div>
-      <div class="stat-card__body">
-        <span>Usuários</span>
-        <strong>{{ totalUsuariosCadastrados || 0 }}</strong>
-      </div>
-    </div>
   </section>
 
   <!-- ══ ENCOMENDAS (somente totais — detalhe na lista) ══ -->
@@ -129,18 +121,6 @@
         <div class="home-enc-kpi home-enc-kpi--money">
           <span>Valor total</span>
           <strong>{{ formatPreco(valorEncomendas) || 'R$ 0,00' }}</strong>
-        </div>
-      </div>
-
-      <div class="home-encomendas__cta" *ngIf="carregandoEncomendas">
-        <div class="home-encomendas__cta-main">
-          <span class="home-encomendas__cta-icon" aria-hidden="true">
-            <span class="spinner-border spinner-border-sm"></span>
-          </span>
-          <div>
-            <strong>Atualizando totais...</strong>
-            <p>Buscando encomendas e cobranças.</p>
-          </div>
         </div>
       </div>
 
@@ -214,9 +194,17 @@
           <span class="quick-action__icon"><i class="fas fa-box-open" aria-hidden="true"></i></span>
           <span>Produtos</span>
         </a>
-        <a class="quick-action quick-action--green" routerLink="/prestador">
-          <span class="quick-action__icon"><i class="fas fa-user-ninja" aria-hidden="true"></i></span>
-          <span>Prestadores</span>
+        <a class="quick-action quick-action--green" routerLink="/prato-do-dia/lista">
+          <span class="quick-action__icon"><i class="fas fa-fire" aria-hidden="true"></i></span>
+          <span>Prato do dia</span>
+        </a>
+        <a class="quick-action quick-action--rose" routerLink="/brinde/lista">
+          <span class="quick-action__icon"><i class="fas fa-gift" aria-hidden="true"></i></span>
+          <span>Brindes</span>
+        </a>
+        <a class="quick-action quick-action--teal" routerLink="/relatorios">
+          <span class="quick-action__icon"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>
+          <span>Relatórios</span>
         </a>
         <a class="quick-action quick-action--blue" routerLink="/graficos">
           <span class="quick-action__icon"><i class="fas fa-chart-bar" aria-hidden="true"></i></span>
@@ -372,10 +360,6 @@
       <a class="btn btn-primary btn-sm" routerLink="/cardapio">
         <i class="fas fa-utensils" aria-hidden="true"></i> Ver cardápio
       </a>
-    </div>
-
-    <div *ngIf="carregandoLancamentos" class="home-lancamentos__empty text-muted">
-      Carregando lançamentos...
     </div>
 
     <div *ngIf="!carregandoLancamentos && !lancamentosDestaque.length" class="home-lancamentos__empty text-muted">

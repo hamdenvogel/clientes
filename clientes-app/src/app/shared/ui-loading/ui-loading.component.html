@@ -1,0 +1,58 @@
+<div
+  class="ui-loading"
+  [class.ui-loading--full]="full || overlay"
+  [class.ui-loading--overlay]="overlay"
+  [ngClass]="'ui-loading--' + theme"
+  role="status"
+  aria-live="polite"
+  aria-busy="true"
+  [attr.aria-label]="title">
+  <div class="ui-loading__backdrop" *ngIf="overlay" aria-hidden="true"></div>
+  <div class="ui-loading__panel">
+    <div class="ui-loading__glow" aria-hidden="true"></div>
+
+    <div class="ui-loading__stage">
+      <div class="ui-loading__orb" aria-hidden="true">
+        <span class="ui-loading__ring ui-loading__ring--outer"></span>
+        <span class="ui-loading__ring ui-loading__ring--mid"></span>
+        <span class="ui-loading__core">
+          <i class="fas" [ngClass]="{
+            'fa-tree': theme === 'natal',
+            'fa-utensils': theme === 'cardapio',
+            'fa-store': theme === 'padaria',
+            'fa-magic': theme === 'brand'
+          }"></i>
+        </span>
+      </div>
+
+      <div class="ui-loading__copy">
+        <p class="ui-loading__eyebrow">Clientes Mais+</p>
+        <h3 class="ui-loading__title">{{ title }}</h3>
+        <p class="ui-loading__hint" *ngIf="hint">{{ hint }}</p>
+        <div class="ui-loading__dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="ui-loading__bar" aria-hidden="true">
+          <span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ui-loading__skeleton" *ngIf="skeleton" aria-hidden="true">
+      <div class="ui-loading__skel-head">
+        <span class="ui-loading__skel-pill"></span>
+        <span class="ui-loading__skel-line"></span>
+      </div>
+      <div class="ui-loading__skel-grid">
+        <article class="ui-loading__skel-card" *ngFor="let i of cardIndexes" [style.--i]="i">
+          <div class="ui-loading__skel-media"></div>
+          <div class="ui-loading__skel-body">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</div>

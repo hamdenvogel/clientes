@@ -1,3 +1,4 @@
+import { SafeUrl } from '@angular/platform-browser';
 import { InfoResponse } from "../infoResponse";
 
 export class Cliente {
@@ -16,4 +17,6 @@ export class Cliente {
     infoResponseDTO: InfoResponse;
     captcha: string;
     data: number;
+    /** Preview local (object URL) — não vem da API. */
+    fotoUrl?: SafeUrl | string | null;
 }

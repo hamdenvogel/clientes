@@ -22,6 +22,12 @@ public class ProdutoDTO {
 
 	private String sabor;
 
+	private String codigoReferencia;
+
+	private String detalhes;
+
+	private Integer servePessoas;
+
 	@NotNull(message = "{campo.preco.obrigatorio}")
 	private BigDecimal preco;
 

@@ -16,6 +16,8 @@ import { Alert } from 'src/app/alert';
 import { state } from '@angular/animations';
 import { MaskUtil } from 'src/app/shared/utils/mask.util';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { EnderecoValidacaoService } from 'src/app/endereco-validacao.service';
+import { FOTO_ACCEPT_ATTR, validarArquivoFoto } from 'src/app/shared/utils/foto-upload.util';
 
 @Component({
   selector: 'app-clientes-form',
@@ -49,6 +51,15 @@ export class ClientesFormComponent implements OnInit, OnDestroy {
   private currentObjectUrl: string | null = null;
   TimeOut = Constants.TIMEOUT;
   listAlerts: Alert[] = [];
+  modalEnderecoAberto = false;
+  problemasEndereco: string[] = [];
+  salvando = false;
+  readonly fotoAccept = FOTO_ACCEPT_ATTR;
+  dropAtivo = false;
+  modalFotoInvalida = false;
+  problemasFoto: string[] = [];
+  modalFotoZoom = false;
+  fotoZoomSrc: SafeUrl | string | null = null;
 
   constructor(
       private service: ClientesService ,
@@ -57,7 +68,8 @@ export class ClientesFormComponent implements OnInit, OnDestroy {
       // private notificationService: NotificationService,
       private cepService: CepService,
       private googleCaptchaService: GoogleCaptchaService,
-      private sanitizer: DomSanitizer
+      private sanitizer: DomSanitizer,
+      private enderecoValidacao: EnderecoValidacaoService
       ) {
     this.cliente = new Cliente();
     this.cliente.nome = "";
@@ -154,22 +166,82 @@ export class ClientesFormComponent implements OnInit, OnDestroy {
   }
 
  selectFile(event: any) {
-    if (event.target.files.length > 0) {
-        const selectedFile = event.target.files[0];
-        this.fileList = [selectedFile];
-        this.filename = selectedFile;
+    const file = event?.target?.files?.[0];
+    if (this.inputFile?.nativeElement) {
+      this.inputFile.nativeElement.value = '';
+    }
+    this.aplicarArquivoFoto(file);
+ }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+  }
+
+  onDropFoto(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+    this.aplicarArquivoFoto(event.dataTransfer?.files?.[0]);
+  }
+
+  fecharModalFoto(): void {
+    this.modalFotoInvalida = false;
+  }
+
+  get temFotoReal(): boolean {
+    return !!this.foto && this.foto !== this.fotoNotFound;
+  }
+
+  onFotoClick(inputFile: HTMLInputElement): void {
+    if (this.temFotoReal) {
+      this.abrirZoomFoto();
+      return;
+    }
+    inputFile?.click();
+  }
+
+  abrirZoomFoto(): void {
+    if (!this.temFotoReal) {
+      return;
+    }
+    this.fotoZoomSrc = this.foto;
+    this.modalFotoZoom = true;
+  }
+
+  fecharZoomFoto(): void {
+    this.modalFotoZoom = false;
+    this.fotoZoomSrc = null;
+  }
+
+  private aplicarArquivoFoto(selectedFile: File): void {
+    const resultado = validarArquivoFoto(selectedFile);
+    if (!resultado.valido) {
+      this.problemasFoto = resultado.problemas;
+      this.modalFotoInvalida = true;
+      return;
+    }
+    this.fileList = [selectedFile];
+    this.filename = selectedFile as any;
     this.releaseObjectUrl();
 
-        const reader = new FileReader();
-        reader.onload = () => {
-          this.foto = reader.result;
-        };
-        reader.readAsDataURL(selectedFile);
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.foto = reader.result;
+    };
+    reader.readAsDataURL(selectedFile);
+
+    if (this.id && this.filename != "") {
+      this.alterarImagem();
     }
-   if (this.id && this.filename != "") { // se for alteracao, salva apenas quando ja existe id.
-       this.alterarImagem();
-    }
- }
+  }
 
  getSelectedFileName(): string {
    const file = this.filename as any;
@@ -230,28 +302,40 @@ deletarImagem() {
   }
 
   onSubmit(){
+    if (this.salvando) {
+      return;
+    }
     this.cliente.captcha = this.captcha;
     const payload = this.buildClientePayload();
+    this.salvando = true;
+    this.enderecoValidacao.validarParaEntrega(payload).subscribe(resultado => {
+      if (!resultado.valido) {
+        this.salvando = false;
+        this.problemasEndereco = resultado.problemas || [];
+        this.modalEnderecoAberto = true;
+        return;
+      }
+      this.persistirCliente(payload);
+    });
+  }
 
+  fecharModalEndereco(): void {
+    this.modalEnderecoAberto = false;
+  }
+
+  private persistirCliente(payload: Cliente): void {
     if (this.id) {
       this.service
         .atualizar(payload)
         .subscribe(response => {
+            this.salvando = false;
             this.success = true;
             this.router.navigate(['/clientes/lista'], { state: {mensagem: response.mensagem }});
-            //this.notificationService.showToasterSuccess("Cliente atualizado com sucesso!");
-            // this.notificationService.showToasterSuccessWithTitle(response.mensagem,
-            //  response.titulo);
-            /*  this.listAlerts.push({
-                "msg": response.mensagem,
-                "timeout": this.TimeOut,
-                "type": "success"
-              }); */
             this.errors = null;
         }, errorResponse => {
+          this.salvando = false;
           this.errors = errorResponse.error.errors;
             this.errors.forEach( (erro) =>{
-              // this.notificationService.showToasterError(erro, "erro");
               this.listAlerts.push({
                 "msg": erro,
                 "timeout": this.TimeOut,
@@ -263,27 +347,19 @@ deletarImagem() {
       this.service
         .salvar(payload)
           .subscribe( response => {
+            this.salvando = false;
             this.success = true;
             this.cliente.id = response.id;
             this.salvarImagem();
-            this.router.navigate(['/clientes/lista']);
             this.router.navigate(['/clientes/lista'], { state: {mensagem: response.infoResponseDTO.mensagem }});
-            //this.notificationService.showToasterSuccess("Cliente salvo com sucesso!");
-            // this.notificationService.showToasterSuccessWithTitle(response.infoResponseDTO.mensagem,
-            //  response.infoResponseDTO.titulo);
-            /*  this.listAlerts.push({
-                "msg": response.infoResponseDTO.mensagem,
-                "timeout": this.TimeOut,
-                "type": "success"
-              }); */
             this.errors = null;
             this.cliente = response;
             this.aplicarMascarasCliente();
           }, errorResponse => {
+            this.salvando = false;
             this.success = false;
             this.errors = errorResponse.error.errors;
             this.errors.forEach( (erro) =>{
-              // this.notificationService.showToasterError(erro, "erro");
               this.listAlerts.push({
                 "msg": erro,
                 "timeout": this.TimeOut,

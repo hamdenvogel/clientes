@@ -296,6 +296,10 @@
   grid-template-columns: repeat(6, minmax(130px, 1fr));
 }
 
+.stats-grid--5 {
+  grid-template-columns: repeat(5, minmax(130px, 1fr));
+}
+
 .stat-card {
   box-sizing: border-box;
   display: flex !important;
@@ -871,12 +875,16 @@
 .quick-action--indigo { background: linear-gradient(145deg, #e0e7ff, #c7d2fe); border-color: #a5b4fc; }
 .quick-action--amber { background: linear-gradient(145deg, #fef3c7, #fde68a); border-color: #fcd34d; }
 .quick-action--violet { background: linear-gradient(145deg, #ede9fe, #ddd6fe); border-color: #c4b5fd; }
+.quick-action--rose { background: linear-gradient(145deg, #ffe4e6, #fecdd3); border-color: #fda4af; }
+.quick-action--teal { background: linear-gradient(145deg, #ccfbf1, #99f6e4); border-color: #5eead4; }
 
 .quick-action--blue .quick-action__icon   { background: #2563eb; color: #fff; }
 .quick-action--green .quick-action__icon  { background: #059669; color: #fff; }
 .quick-action--indigo .quick-action__icon { background: #4338ca; color: #fff; }
 .quick-action--amber .quick-action__icon  { background: #d97706; color: #fff; }
 .quick-action--violet .quick-action__icon { background: #7c3aed; color: #fff; }
+.quick-action--rose .quick-action__icon   { background: #e11d48; color: #fff; }
+.quick-action--teal .quick-action__icon   { background: #0d9488; color: #fff; }
 
 /* ═══════════════════════════════════════════════
    CHARTS CTA
@@ -1176,6 +1184,7 @@
 ═══════════════════════════════════════════════ */
 @media (max-width: 1199.98px) {
   .stats-grid,
+  .stats-grid--5,
   .stats-grid--6 {
     grid-template-columns: repeat(3, minmax(140px, 1fr));
   }
@@ -1215,6 +1224,7 @@
   }
 
   .stats-grid,
+  .stats-grid--5,
   .stats-grid--6 {
     grid-template-columns: repeat(2, minmax(140px, 1fr));
   }
@@ -1238,6 +1248,7 @@
 
 @media (max-width: 575.98px) {
   .stats-grid,
+  .stats-grid--5,
   .stats-grid--6,
   .quick-actions {
     grid-template-columns: 1fr 1fr;

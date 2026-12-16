@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import io.github.hvogel.clientes.model.entity.Cliente;
 import io.github.hvogel.clientes.model.repository.ClienteRepository;
 import io.github.hvogel.clientes.service.impl.ClienteServiceImpl;
+import io.github.hvogel.clientes.service.impl.EnderecoClienteValidator;
 import io.github.hvogel.clientes.service.impl.ServicoPrestadoCascadeDeleteService;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,11 +38,15 @@ class ClienteServiceTest {
     @Mock
     private ServicoPrestadoCascadeDeleteService servicoPrestadoCascadeDeleteService;
 
+    @Mock
+    private EnderecoClienteValidator enderecoClienteValidator;
+
     private ClienteServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ClienteServiceImpl(repository, servicoPrestadoCascadeDeleteService, googleService);
+        service = new ClienteServiceImpl(repository, servicoPrestadoCascadeDeleteService, googleService,
+                enderecoClienteValidator);
     }
 
     @Test

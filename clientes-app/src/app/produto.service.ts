@@ -7,6 +7,7 @@ import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 import { InfoResponse } from './infoResponse';
 import { TotalProdutos } from './produto/totalProdutos';
+import { skipLoadingHeaders } from './http-loading.util';
 
 @Injectable({
   providedIn: 'root'
@@ -81,11 +82,18 @@ export class ProdutoService {
   }
 
   obterImagemPrincipal(idProduto: number): Observable<Blob> {
-    return this.http.get(`${this.apiURL}/${idProduto}/imagens/principal`, { responseType: 'blob' });
+    // Miniaturas não devem bloquear a UI com o overlay global.
+    return this.http.get(`${this.apiURL}/${idProduto}/imagens/principal`, {
+      responseType: 'blob',
+      headers: skipLoadingHeaders()
+    });
   }
 
   obterImagem(idProduto: number, imagemId: number): Observable<Blob> {
-    return this.http.get(`${this.apiURL}/${idProduto}/imagens/${imagemId}`, { responseType: 'blob' });
+    return this.http.get(`${this.apiURL}/${idProduto}/imagens/${imagemId}`, {
+      responseType: 'blob',
+      headers: skipLoadingHeaders()
+    });
   }
 
   definirImagemPrincipal(idProduto: number, imagemId: number): Observable<InfoResponse> {
@@ -101,6 +109,13 @@ export class ProdutoService {
       .set('quantidade', String(quantidade))
       .set('atualizarImagens', String(atualizarImagens));
     return this.http.post<PadariaEnriquecerResultado>(`${this.apiURL}/enriquecer-cardapio`, {}, { params });
+  }
+
+  enriquecerNatalinos(quantidade = 50, atualizarImagens = true): Observable<PadariaEnriquecerResultado> {
+    const params = new HttpParams()
+      .set('quantidade', String(quantidade))
+      .set('atualizarImagens', String(atualizarImagens));
+    return this.http.post<PadariaEnriquecerResultado>(`${this.apiURL}/enriquecer-natalinos`, {}, { params });
   }
 }
 

@@ -5,6 +5,15 @@ import { environment } from 'src/environments/environment';
 import { Encomenda, StatusEncomenda } from './encomenda/encomenda';
 import { InfoResponse } from './infoResponse';
 
+export interface EncomendaCancelamentoResultado {
+  encomenda: Encomenda;
+  cobrancaCancelada: boolean;
+  pagamentoEstornado: boolean;
+  entregaCancelada: boolean;
+  mensagem: string;
+  infoResponseDTO?: InfoResponse;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -56,6 +65,13 @@ export class EncomendaService {
     return this.http.put<Encomenda>(`${this.apiURL}/${id}/status`, { status });
   }
 
+  /** Cancela encomenda + cobrança/entrega; estorna pagamento se já estava pago (dev). */
+  cancelar(id: number, motivo?: string): Observable<EncomendaCancelamentoResultado> {
+    return this.http.post<EncomendaCancelamentoResultado>(`${this.apiURL}/${id}/cancelar`, {
+      motivo: motivo || null
+    });
+  }
+
   deletar(id: number): Observable<InfoResponse> {
     return this.http.delete<InfoResponse>(`${this.apiURL}/${id}`);
   }
@@ -67,10 +83,18 @@ export class EncomendaService {
       dataRetirada: encomenda.dataRetirada || null,
       status: encomenda.status,
       observacao: encomenda.observacao,
+      descontoValor: Number(encomenda.descontoValor || 0),
+      descontoTipo: encomenda.descontoTipo === 'PERCENTUAL' ? 'PERCENTUAL' : 'VALOR',
       itens: (encomenda.itens || []).map(item => ({
         produtoId: item.produtoId,
         quantidade: item.quantidade,
-        precoUnitario: item.precoUnitario
+        precoUnitario: item.precoUnitario,
+        descontoValor: Number(item.descontoValor || 0),
+        descontoTipo: item.descontoTipo === 'PERCENTUAL' ? 'PERCENTUAL' : 'VALOR'
+      })),
+      brindes: (encomenda.brindes || []).map(b => ({
+        brindeId: b.brindeId,
+        quantidade: b.quantidade
       }))
     };
   }

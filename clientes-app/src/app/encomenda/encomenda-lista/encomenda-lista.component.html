@@ -7,7 +7,7 @@
       </div>
       <div class="crud-header__copy">
         <h4>Encomendas</h4>
-        <h4 class="subheading">Pedidos da padaria com status e cobrança.</h4>
+        <h4 class="subheading">Pedidos da padaria — status, cobrança e retirada.</h4>
       </div>
     </div>
   </div>
@@ -15,99 +15,131 @@
   <div class="crud-card enc-lista-shell">
     <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
 
-    <div class="enc-lista-toolbar">
-      <div class="enc-lista-kpis" *ngIf="!loading && encomendas.length">
-        <div class="enc-lista-kpi enc-lista-kpi--total">
-          <span class="enc-lista-kpi__icon" aria-hidden="true"><i class="fas fa-clipboard-list"></i></span>
-          <div>
-            <span>Total</span>
-            <strong>{{ encomendas.length }}</strong>
-          </div>
+    <aside class="enc-hero" aria-label="Resumo das encomendas">
+      <div class="enc-hero__copy">
+        <div class="enc-hero__eyebrow">
+          <i class="fas fa-clipboard-list" aria-hidden="true"></i>
+          Operação de balcão
         </div>
-        <div class="enc-lista-kpi enc-lista-kpi--flow">
-          <span class="enc-lista-kpi__icon" aria-hidden="true"><i class="fas fa-clock"></i></span>
-          <div>
-            <span>Em andamento</span>
-            <strong>{{ emAndamento }}</strong>
-          </div>
+        <h3 class="enc-hero__title">Pedidos da padaria</h3>
+        <p class="enc-hero__meta">
+          Acompanhe produção, pagamento e retirada — filtre por cliente ou status.
+        </p>
+      </div>
+      <div class="enc-hero__kpis" *ngIf="!loading && encomendas.length" role="group"
+        [attr.aria-label]="'Resumo do filtro: ' + kpiEscopoDetalhe">
+        <div class="enc-hero__kpi">
+          <span>Total</span>
+          <strong>{{ totalFiltrado }}</strong>
         </div>
-        <div class="enc-lista-kpi enc-lista-kpi--money">
-          <span class="enc-lista-kpi__icon" aria-hidden="true"><i class="fas fa-coins"></i></span>
-          <div>
-            <span>Valor</span>
-            <strong>{{ formatPreco(totalGeral) }}</strong>
-          </div>
+        <div class="enc-hero__kpi">
+          <span>Andamento</span>
+          <strong>{{ emAndamento }}</strong>
+        </div>
+        <div class="enc-hero__kpi enc-hero__kpi--money">
+          <span>Valor</span>
+          <strong>{{ formatPreco(totalGeral) }}</strong>
         </div>
       </div>
-      <div class="enc-lista-actions">
-        <button type="button" class="btn btn-success enc-lista-btn" (click)="nova()"
-          *ngIf="!loading && encomendas.length">
+      <div class="enc-hero__actions">
+        <button type="button" class="btn btn-sm btn-warning" (click)="nova()"
+          *ngIf="!loading">
           <i class="fa fa-plus" aria-hidden="true"></i> Nova
         </button>
-        <button type="button" class="btn btn-primary enc-lista-btn" (click)="carregar()">
+        <button type="button" class="btn btn-sm btn-light" (click)="carregar()">
           <i class="fa fa-sync-alt" aria-hidden="true"></i> Atualizar
         </button>
+        <a class="btn btn-sm btn-outline-light" routerLink="/cardapio">Cardápio</a>
       </div>
-    </div>
+    </aside>
 
-    <div class="enc-lista-filters" *ngIf="!loading && encomendas.length">
-      <div class="enc-lista-cliente-ac">
-        <label class="enc-lista-search" [class.has-client]="clienteFiltroId != null" for="encListaFiltroCliente">
-          <i class="fas fa-search enc-lista-search__icon" aria-hidden="true"></i>
-          <input id="encListaFiltroCliente" type="text" class="form-control enc-lista-search__input"
-            [(ngModel)]="filtroCliente" name="filtroCliente"
-            (ngModelChange)="onFiltroClienteChange()"
-            (focus)="abrirListaClientes()"
-            (blur)="fecharListaClientes()"
-            autocomplete="off"
-            placeholder="Digite nome ou CPF e escolha o cliente..." />
-          <button type="button" class="enc-lista-search__clear" *ngIf="filtroCliente || clienteFiltroId != null"
-            (mousedown)="$event.preventDefault(); limparClienteFiltro()" title="Limpar cliente">
-            <i class="fas fa-times" aria-hidden="true"></i>
-          </button>
-        </label>
-
-        <div class="enc-lista-cliente-ac__panel" *ngIf="listaClientesAberta">
-          <div class="enc-lista-cliente-ac__head">
-            <strong>Clientes</strong>
-            <span>Selecione na lista (até {{ maxSugestoesCliente }})</span>
-          </div>
-          <div class="enc-lista-cliente-ac__grid" *ngIf="clientesSugestoes.length; else semSugestao">
-            <button
-              type="button"
-              class="enc-lista-cliente-ac__item"
-              *ngFor="let c of clientesSugestoes"
-              [class.is-selected]="clienteFiltroId === c.id"
-              (mousedown)="$event.preventDefault(); selecionarClienteFiltro(c)">
-              <span class="enc-lista-cliente-ac__avatar" aria-hidden="true">
-                {{ (c.nome || '?').charAt(0).toUpperCase() }}
-              </span>
-              <span class="enc-lista-cliente-ac__info">
-                <strong>{{ c.nome }}</strong>
-                <small *ngIf="c.cpf">CPF {{ c.cpf }}</small>
-              </span>
-              <em>{{ c.qtd }} enc.</em>
-            </button>
-          </div>
-          <ng-template #semSugestao>
-            <div class="enc-lista-cliente-ac__empty">Nenhum cliente encontrado para este termo.</div>
-          </ng-template>
-        </div>
-      </div>
-
-      <select class="form-select enc-lista-status" [(ngModel)]="filtroStatus" name="filtroStatus">
-        <option value="">Todos os status</option>
-        <option *ngFor="let op of statusOpcoes" [ngValue]="op.value">{{ op.label }}</option>
-      </select>
-      <button type="button" class="btn btn-outline-secondary enc-lista-btn" (click)="limparFiltros()"
-        *ngIf="filtroCliente || clienteFiltroId != null || filtroStatus">
-        Limpar
+    <div class="enc-lista-toolbar" *ngIf="!loading && encomendas.length">
+      <p class="enc-lista-kpis__scope">
+        Resumo conforme filtro:
+        <strong>{{ kpiEscopoDetalhe }}</strong>
+        <span class="enc-lista-kpis__scope-count" *ngIf="totalFiltrado !== encomendas.length">
+          · {{ totalFiltrado }} de {{ encomendas.length }}
+        </span>
+      </p>
+      <button type="button" class="enc-lista-retirada-chip"
+        *ngIf="qtdAguardandoRetirada > 0"
+        (click)="verAguardandoRetirada()">
+        <i class="fas fa-store" aria-hidden="true"></i>
+        {{ qtdAguardandoRetirada }} aguardando retirada na loja
       </button>
     </div>
 
-    <div *ngIf="loading" class="enc-lista-loading">
-      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      Carregando encomendas...
+    <div class="enc-lista-filters" *ngIf="!loading && encomendas.length">
+      <div class="enc-lista-filters__cliente">
+        <div class="enc-lista-cliente-ac">
+          <label class="enc-lista-search" [class.has-client]="clienteFiltroId != null" for="encListaFiltroCliente">
+            <i class="fas fa-search enc-lista-search__icon" aria-hidden="true"></i>
+            <input id="encListaFiltroCliente" type="text" class="form-control enc-lista-search__input"
+              [(ngModel)]="filtroCliente" name="filtroCliente"
+              (ngModelChange)="onFiltroClienteChange()"
+              (focus)="abrirListaClientes()"
+              (blur)="fecharListaClientes()"
+              autocomplete="off"
+              placeholder="Digite para buscar cliente (nome ou CPF)..." />
+            <button type="button" class="enc-lista-search__clear" *ngIf="filtroCliente || clienteFiltroId != null"
+              (mousedown)="$event.preventDefault(); limparClienteFiltro()" title="Limpar cliente">
+              <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+          </label>
+
+          <div class="enc-lista-cliente-ac__panel" *ngIf="listaClientesAberta && clienteFiltroId == null">
+            <div class="enc-lista-cliente-ac__head">
+              <strong>Buscar cliente</strong>
+              <span *ngIf="clienteBuscaPronta">até {{ maxSugestoesCliente }} resultados</span>
+            </div>
+
+            <div class="enc-lista-cliente-ac__hint" *ngIf="!clienteBuscaPronta">
+              Digite pelo menos {{ minCharsCliente }} letras do nome ou 3 dígitos do CPF.
+            </div>
+
+            <ng-container *ngIf="clienteBuscaPronta">
+              <div class="enc-lista-cliente-ac__grid" *ngIf="clientesSugestoes.length; else semSugestao">
+                <button
+                  type="button"
+                  class="enc-lista-cliente-ac__item"
+                  *ngFor="let c of clientesSugestoes"
+                  [class.is-selected]="clienteFiltroId === c.id"
+                  (mousedown)="$event.preventDefault(); selecionarClienteFiltro(c)">
+                  <span class="enc-lista-cliente-ac__avatar" aria-hidden="true">
+                    <img *ngIf="fotoCliente(c.id) as foto" [src]="foto" [alt]="'Foto de ' + c.nome" />
+                    <ng-container *ngIf="!fotoCliente(c.id)">{{ inicialCliente(c.nome) }}</ng-container>
+                  </span>
+                  <span class="enc-lista-cliente-ac__info">
+                    <strong>{{ c.nome }}</strong>
+                    <small *ngIf="c.cpf">CPF {{ c.cpf }}</small>
+                  </span>
+                  <em>{{ c.qtd }} enc.</em>
+                </button>
+              </div>
+              <ng-template #semSugestao>
+                <div class="enc-lista-cliente-ac__empty">Nenhum cliente encontrado para este termo.</div>
+              </ng-template>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <div class="enc-lista-filters__meta">
+        <label class="enc-lista-filters__status-label" for="encListaFiltroStatus">Status</label>
+        <select id="encListaFiltroStatus" class="form-select enc-lista-status"
+          [(ngModel)]="filtroStatus" name="filtroStatus"
+          (ngModelChange)="onFiltroStatusChange()">
+          <option [ngValue]="'EM_OPERACAO'">Em operação</option>
+          <option [ngValue]="''">Todos os status</option>
+          <option *ngFor="let op of statusOpcoes" [ngValue]="op.value">{{ op.label }}</option>
+        </select>
+        <button type="button" class="btn btn-outline-secondary enc-lista-btn enc-lista-filters__clear"
+          (click)="limparFiltros()"
+          *ngIf="filtroCliente || clienteFiltroId != null || filtroStatus !== 'EM_OPERACAO'">
+          <i class="fas fa-eraser" aria-hidden="true"></i>
+          Limpar
+        </button>
+      </div>
     </div>
 
     <div class="enc-lista-hero" *ngIf="!loading && !encomendas.length">
@@ -118,13 +150,255 @@
         <h5>Lista vazia</h5>
         <p>Escolha o cliente, adicione produtos e defina a retirada para registrar o primeiro pedido.</p>
         <div class="enc-lista-hero__actions">
-          <button type="button" class="btn btn-success btn-lg" (click)="nova()">
+          <button type="button" class="btn btn-success" (click)="nova()">
             <i class="fa fa-plus" aria-hidden="true"></i> Começar
           </button>
           <a class="btn btn-outline-primary" routerLink="/cardapio">Ver cardápio</a>
         </div>
       </div>
     </div>
+
+    <!-- Grid dedicada: balcão / retirada na loja -->
+    <section class="enc-retirada-grid" id="encRetiradaGrid"
+      *ngIf="!loading && qtdAguardandoRetirada > 0"
+      [class.is-collapsed]="!painelRetiradaAberto">
+      <header class="enc-retirada-grid__head">
+        <div class="enc-retirada-grid__title">
+          <span class="enc-retirada-grid__icon" aria-hidden="true"><i class="fas fa-store"></i></span>
+          <div class="enc-retirada-grid__copy">
+            <div class="enc-retirada-grid__heading">
+              <h5>A retirar na loja</h5>
+              <span class="enc-retirada-grid__count">{{ qtdAguardandoRetirada }}</span>
+            </div>
+            <p>
+              {{ qtdAguardandoRetirada }} pedido{{ qtdAguardandoRetirada === 1 ? '' : 's' }}
+              pronto{{ qtdAguardandoRetirada === 1 ? '' : 's' }} para o cliente buscar no balcão.
+            </p>
+          </div>
+        </div>
+        <div class="enc-retirada-grid__tools">
+          <label class="enc-retirada-grid__search" for="encFiltroRetirada" *ngIf="painelRetiradaAberto">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input id="encFiltroRetirada" type="search" class="form-control"
+              [(ngModel)]="filtroRetirada" name="filtroRetirada"
+              (ngModelChange)="onFiltroRetiradaChange()"
+              placeholder="Nome, CPF ou nº..."
+              enterkeyhint="search" />
+          </label>
+          <div class="enc-retirada-grid__sort" *ngIf="painelRetiradaAberto" role="group" aria-label="Ordenar">
+            <button type="button" class="enc-retirada-grid__sort-btn"
+              [class.is-active]="arrowRetirada('id')"
+              (click)="onSortRetirada('id')">Nº</button>
+            <button type="button" class="enc-retirada-grid__sort-btn"
+              [class.is-active]="arrowRetirada('clienteNome')"
+              (click)="onSortRetirada('clienteNome')">Nome</button>
+            <button type="button" class="enc-retirada-grid__sort-btn"
+              [class.is-active]="arrowRetirada('dataRetirada')"
+              (click)="onSortRetirada('dataRetirada')">Data</button>
+            <button type="button" class="enc-retirada-grid__sort-btn"
+              [class.is-active]="arrowRetirada('total')"
+              (click)="onSortRetirada('total')">Total</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary enc-retirada-grid__toggle"
+            (click)="togglePainelRetirada()"
+            [attr.aria-expanded]="painelRetiradaAberto"
+            [attr.aria-controls]="'encRetiradaGridBody'">
+            <i class="fas" [class.fa-chevron-up]="painelRetiradaAberto"
+              [class.fa-chevron-down]="!painelRetiradaAberto" aria-hidden="true"></i>
+            <span class="enc-retirada-grid__toggle-label">{{ painelRetiradaAberto ? 'Recolher' : 'Abrir' }}</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="enc-retirada-grid__body" id="encRetiradaGridBody" *ngIf="painelRetiradaAberto">
+        <!-- Ghost: registra a paginação compartilhada (tabela + cards). -->
+        <div class="enc-retirada-grid__paginate-ghost" aria-hidden="true">
+          <span *ngFor="let _ of retiradaPaginateDummy | paginate: {
+            id: 'encomendaRetirada',
+            itemsPerPage: pageSizeRetirada,
+            currentPage: pageRetirada
+          }"></span>
+        </div>
+
+        <!-- Desktop: tabela -->
+        <div class="enc-retirada-grid__table-wrap enc-retirada-grid__desktop">
+          <table class="enc-retirada-grid__table" aria-label="Pedidos aguardando retirada na loja">
+            <thead>
+              <tr>
+                <th scope="col" role="button" tabindex="0"
+                  (click)="onSortRetirada('id')" (keydown.enter)="onSortRetirada('id')">
+                  Pedido
+                  <img *ngIf="arrowRetirada('id') as arrow" [src]="arrow" alt="" aria-hidden="true" />
+                </th>
+                <th scope="col" role="button" tabindex="0"
+                  (click)="onSortRetirada('clienteNome')" (keydown.enter)="onSortRetirada('clienteNome')">
+                  Cliente
+                  <img *ngIf="arrowRetirada('clienteNome') as arrow" [src]="arrow" alt="" aria-hidden="true" />
+                </th>
+                <th scope="col">CPF</th>
+                <th scope="col" role="button" tabindex="0"
+                  (click)="onSortRetirada('dataRetirada')" (keydown.enter)="onSortRetirada('dataRetirada')">
+                  Retirada
+                  <img *ngIf="arrowRetirada('dataRetirada') as arrow" [src]="arrow" alt="" aria-hidden="true" />
+                </th>
+                <th scope="col" class="enc-retirada-grid__num" role="button" tabindex="0"
+                  (click)="onSortRetirada('total')" (keydown.enter)="onSortRetirada('total')">
+                  Total
+                  <img *ngIf="arrowRetirada('total') as arrow" [src]="arrow" alt="" aria-hidden="true" />
+                </th>
+                <th scope="col" class="enc-retirada-grid__actions-h">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of pedidosRetiradaPage"
+                class="enc-retirada-grid__row"
+                [class.is-destaque]="destaquePedidoId === item.id">
+                <td>
+                  <span class="enc-lista-row__id">#{{ item.id }}</span>
+                </td>
+                <td>
+                  <div class="enc-lista-row__who">
+                    <span class="enc-lista-row__avatar" aria-hidden="true">
+                      <img *ngIf="fotoCliente(item.clienteId) as foto" [src]="foto"
+                        [alt]="'Foto de ' + (item.clienteNome || 'cliente')" />
+                      <ng-container *ngIf="!fotoCliente(item.clienteId)">
+                        {{ inicialCliente(item.clienteNome) }}
+                      </ng-container>
+                    </span>
+                    <div class="enc-lista-row__who-text">
+                      <strong>{{ item.clienteNome || 'Cliente' }}</strong>
+                      <small *ngIf="retiradaBloqueadaPorPagamento(item.id)" class="enc-retirada-grid__pay-hint">
+                        Pagamento pendente
+                      </small>
+                      <small *ngIf="podeConfirmarRetirada(item.id)">Aguardando no balcão</small>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ item.clienteCpf || '—' }}</td>
+                <td>
+                  <div class="enc-lista-row__when">
+                    <span>{{ formatData(item.dataRetirada || item.dataEncomenda) }}</span>
+                    <small *ngIf="item.dataRetirada">Prevista</small>
+                  </div>
+                </td>
+                <td class="enc-retirada-grid__num">
+                  <strong class="enc-lista-row__total">{{ formatPreco(item.total) }}</strong>
+                </td>
+                <td class="enc-retirada-grid__actions">
+                  <div class="enc-retirada-grid__actions-inner">
+                    <button type="button" class="btn btn-sm btn-warning"
+                      *ngIf="retiradaBloqueadaPorPagamento(item.id)"
+                      (click)="togglePagamento(item)"
+                      title="Pagamento pendente — pague antes de confirmar a retirada">
+                      <i class="fas fa-qrcode" aria-hidden="true"></i>
+                      Pagar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-success"
+                      *ngIf="podeConfirmarRetirada(item.id)"
+                      (click)="avancarRastreio(item.id)"
+                      title="Confirmar que o cliente retirou">
+                      <i class="fas fa-check" aria-hidden="true"></i>
+                      Confirmar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info"
+                      (click)="toggleEntrega(item)"
+                      title="Abrir fluxo">
+                      <i class="fas fa-eye" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                      *ngIf="podeCancelarPedido(item)"
+                      (click)="abrirModalCancelar(item)"
+                      title="Cancelar pedido / estornar pagamento">
+                      <i class="fas fa-ban" aria-hidden="true"></i>
+                      Cancelar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="!pedidosRetiradaGrid.length">
+                <td colspan="6" class="enc-retirada-grid__empty">
+                  Nenhum pedido neste filtro. Limpe a busca para ver todos os do balcão.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile: cards -->
+        <div class="enc-retirada-grid__cards enc-retirada-grid__mobile" role="list"
+          aria-label="Pedidos aguardando retirada na loja">
+          <article class="enc-retirada-card" role="listitem"
+            *ngFor="let item of pedidosRetiradaPage"
+            [class.is-destaque]="destaquePedidoId === item.id">
+            <div class="enc-retirada-card__top">
+              <div class="enc-lista-row__who">
+                <span class="enc-lista-row__avatar" aria-hidden="true">
+                  <img *ngIf="fotoCliente(item.clienteId) as foto" [src]="foto"
+                    [alt]="'Foto de ' + (item.clienteNome || 'cliente')" />
+                  <ng-container *ngIf="!fotoCliente(item.clienteId)">
+                    {{ inicialCliente(item.clienteNome) }}
+                  </ng-container>
+                </span>
+                <div class="enc-lista-row__who-text">
+                  <strong>{{ item.clienteNome || 'Cliente' }}</strong>
+                  <small>{{ item.clienteCpf || 'Sem CPF' }}</small>
+                </div>
+              </div>
+              <span class="enc-retirada-card__id">#{{ item.id }}</span>
+            </div>
+            <div class="enc-retirada-card__meta">
+              <span>
+                <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                {{ formatData(item.dataRetirada || item.dataEncomenda) }}
+              </span>
+              <strong>{{ formatPreco(item.total) }}</strong>
+            </div>
+            <div class="enc-retirada-card__actions">
+              <button type="button" class="btn btn-warning"
+                *ngIf="retiradaBloqueadaPorPagamento(item.id)"
+                (click)="togglePagamento(item)">
+                <i class="fas fa-qrcode" aria-hidden="true"></i>
+                Pagar antes de retirar
+              </button>
+              <button type="button" class="btn btn-success"
+                *ngIf="podeConfirmarRetirada(item.id)"
+                (click)="avancarRastreio(item.id)">
+                <i class="fas fa-check" aria-hidden="true"></i>
+                Confirmar retirada
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-info"
+                (click)="toggleEntrega(item)"
+                title="Abrir detalhes">
+                <i class="fas fa-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger"
+                *ngIf="podeCancelarPedido(item)"
+                (click)="abrirModalCancelar(item)"
+                title="Cancelar pedido / estornar pagamento">
+                <i class="fas fa-ban" aria-hidden="true"></i>
+                Cancelar
+              </button>
+            </div>
+          </article>
+          <div class="enc-retirada-grid__empty-card" *ngIf="!pedidosRetiradaGrid.length">
+            Nenhum pedido neste filtro. Limpe a busca para ver todos os do balcão.
+          </div>
+        </div>
+
+        <div class="enc-lista-pagination enc-retirada-grid__pagination" *ngIf="pedidosRetiradaGrid.length">
+          <span class="enc-lista-pagination__info">
+            {{ pedidosRetiradaGrid.length }} no balcão · {{ pageSizeRetirada }} por página
+          </span>
+          <pagination-controls
+            id="encomendaRetirada"
+            [maxSize]="maxSizeRetirada"
+            (pageChange)="onPageRetiradaChange($event)"
+            [previousLabel]="labelsRetirada.previousLabel"
+            [nextLabel]="labelsRetirada.nextLabel">
+          </pagination-controls>
+        </div>
+      </div>
+    </section>
 
     <div class="enc-lista-empty-filter"
       *ngIf="!loading && encomendas.length && !filtradas.length">
@@ -133,93 +407,177 @@
       <button type="button" class="btn btn-link btn-sm" (click)="limparFiltros()">Limpar</button>
     </div>
 
-    <div class="enc-lista-grid" *ngIf="!loading && filtradas.length">
-      <article
-        class="enc-lista-card"
-        *ngFor="let item of filtradas; let i = index"
-        [ngClass]="statusClass(item.status)"
-        [class.is-pendente-fechamento]="podeFecharPedido(item)"
-        [style.animation-delay]="(60 + (i * 50)) + 'ms'">
-        <header class="enc-lista-card__head">
-          <div class="enc-lista-card__who">
-            <span class="enc-lista-card__id">#{{ item.id }}</span>
-            <strong>{{ item.clienteNome || 'Cliente' }}</strong>
-            <small *ngIf="item.clienteCpf">{{ item.clienteCpf }}</small>
-          </div>
-          <div class="enc-lista-card__badges">
-            <span class="enc-lista-card__badge">{{ labelStatus(item.status) }}</span>
-            <span class="enc-lista-card__badge enc-lista-card__badge--alerta"
-              *ngIf="podeFecharPedido(item)">Fechar?</span>
-            <span class="enc-lista-card__badge enc-lista-card__badge--entrega"
-              *ngIf="entregas[item.id] as ent">{{ labelTipo(ent.tipo) }}</span>
-            <span class="enc-lista-card__badge enc-lista-card__badge--paga"
-              *ngIf="isCobrancaPaga(item.id)">Paga</span>
-          </div>
-        </header>
+    <div class="enc-lista-board" *ngIf="!loading && filtradas.length">
+      <header class="enc-lista-board__head">
+        <div class="enc-lista-board__ornament" aria-hidden="true">✦</div>
+        <p class="enc-lista-board__eyebrow">Lista operacional</p>
+        <h3 class="enc-lista-board__title">Todas as encomendas</h3>
+        <p class="enc-lista-board__subtitle">
+          Status, pagamento e ações do pedido em um só lugar.
+        </p>
+      </header>
+    <div class="enc-lista-table-wrap">
+      <table class="enc-lista-table" aria-label="Lista de encomendas">
+        <thead>
+          <tr>
+            <th scope="col">Pedido</th>
+            <th scope="col">Cliente</th>
+            <th scope="col">Status</th>
+            <th scope="col">Quando</th>
+            <th scope="col" class="enc-lista-table__num">Total</th>
+            <th scope="col" class="enc-lista-table__actions-col">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let item of filtradas | paginate: {
+              id: 'encomendaLista',
+              itemsPerPage: pageSize,
+              currentPage: page
+            }; let i = index"
+            class="enc-lista-row"
+            [ngClass]="statusClass(item.status)"
+            [class.is-pendente-fechamento]="podeFecharPedido(item)"
+            [class.is-aguardando-retirada]="aguardandoRetiradaLoja(item.id)"
+            [class.is-destaque]="destaquePedidoId === item.id"
+            [style.animation-delay]="(40 + (i * 28)) + 'ms'"
+            (click)="onRowClick(item)">
+            <td>
+              <span class="enc-lista-row__id">#{{ item.id }}</span>
+            </td>
+            <td>
+              <div class="enc-lista-row__who">
+                <span class="enc-lista-row__avatar" aria-hidden="true">
+                  <img *ngIf="fotoCliente(item.clienteId) as foto" [src]="foto"
+                    [alt]="'Foto de ' + (item.clienteNome || 'cliente')" />
+                  <ng-container *ngIf="!fotoCliente(item.clienteId)">
+                    {{ inicialCliente(item.clienteNome) }}
+                  </ng-container>
+                </span>
+                <div class="enc-lista-row__who-text">
+                  <strong>{{ item.clienteNome || 'Cliente' }}</strong>
+                  <small *ngIf="item.clienteCpf">{{ item.clienteCpf }}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="enc-lista-row__badges">
+                <span class="enc-lista-row__badge">{{ labelStatus(item.status) }}</span>
+                <span class="enc-lista-row__badge enc-lista-row__badge--alerta"
+                  *ngIf="podeFecharPedido(item)">Fechar?</span>
+                <span class="enc-lista-row__badge enc-lista-row__badge--pendente"
+                  *ngIf="pagamentoPendente(item)">
+                  Pagamento pendente
+                </span>
+                <span class="enc-lista-row__badge enc-lista-row__badge--retirada"
+                  *ngIf="aguardandoRetiradaLoja(item.id)">Aguardando retirada</span>
+                <span class="enc-lista-row__badge enc-lista-row__badge--entrega"
+                  *ngIf="entregas[item.id] as ent">{{ labelTipo(ent.tipo) }}</span>
+                <span class="enc-lista-row__badge enc-lista-row__badge--entrega-status"
+                  *ngIf="entregas[item.id] as ent">{{ labelEntrega(ent.status) }}</span>
+                <span class="enc-lista-row__badge enc-lista-row__badge--paga"
+                  *ngIf="isCobrancaPaga(item.id)">Paga</span>
+              </div>
+            </td>
+            <td>
+              <div class="enc-lista-row__when">
+                <span>{{ formatData(item.dataEncomenda) }}</span>
+                <small *ngIf="item.dataRetirada">
+                  {{ labelDataAgenda(item) }} {{ formatData(item.dataRetirada) }}
+                </small>
+              </div>
+            </td>
+            <td class="enc-lista-table__num">
+              <strong class="enc-lista-row__total">{{ formatPreco(item.total) }}</strong>
+            </td>
+            <td class="enc-lista-table__actions-col" (click)="$event.stopPropagation()">
+              <div class="enc-lista-row__actions">
+                <select class="form-select form-select-sm enc-lista-row__status"
+                  [ngModel]="statusSelectSnapshot[item.id] || item.status"
+                  (ngModelChange)="trocarStatus(item, $event)"
+                  [disabled]="item.status === 'FECHADA' || item.status === 'ENTREGUE'"
+                  title="Alterar status"
+                  aria-label="Status da encomenda">
+                  <option *ngFor="let op of statusOpcoes" [ngValue]="op.value">{{ op.label }}</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-warning"
+                  *ngIf="retiradaBloqueadaPorPagamento(item.id)"
+                  (click)="togglePagamento(item)"
+                  title="Pagamento pendente — pague antes de confirmar a retirada">
+                  <i class="fas fa-qrcode" aria-hidden="true"></i>
+                  Pagar
+                </button>
+                <button type="button" class="btn btn-sm btn-success"
+                  *ngIf="podeConfirmarRetirada(item.id)"
+                  (click)="avancarRastreio(item.id)"
+                  title="Confirmar que o cliente retirou na loja">
+                  <i class="fas fa-store" aria-hidden="true"></i>
+                  Confirmar
+                </button>
+                <button type="button" class="btn btn-sm btn-success"
+                  *ngIf="podeFecharPedido(item)"
+                  (click)="abrirModalFechar(item)"
+                  title="Fechar pedido">
+                  <i class="fas fa-lock" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary"
+                  *ngIf="item.status === 'FECHADA' && !isCobrancaPaga(item.id)"
+                  (click)="togglePagamento(item)"
+                  title="Pagar">
+                  <i class="fas fa-qrcode" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-success"
+                  *ngIf="item.status === 'FECHADA' && isCobrancaPaga(item.id)"
+                  (click)="togglePagamento(item)"
+                  title="Cobrança">
+                  <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-info"
+                  *ngIf="item.status === 'FECHADA'"
+                  (click)="toggleEntrega(item)"
+                  title="Entrega">
+                  <i class="fas fa-motorcycle" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-warning"
+                  *ngIf="podeAjustarPedido(item)"
+                  (click)="abrirAjusteRapido(item)"
+                  title="Ajustar pedido">
+                  <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                  Ajustar
+                </button>
+                <button type="button" class="btn btn-sm btn-warning" (click)="editar(item.id)" title="Editar"
+                  [disabled]="item.status === 'FECHADA' || item.status === 'ENTREGUE'">
+                  <i class="fa fa-edit" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger"
+                  *ngIf="podeCancelarPedido(item)"
+                  (click)="abrirModalCancelar(item)"
+                  title="Cancelar pedido / estornar">
+                  <i class="fas fa-ban" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="abrirModalExcluir(item)"
+                  title="Excluir">
+                  <i class="fa fa-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
-        <div class="enc-lista-card__meta">
-          <span><i class="fas fa-calendar-alt" aria-hidden="true"></i> {{ formatData(item.dataEncomenda) }}</span>
-          <span><i class="fas fa-shopping-bag" aria-hidden="true"></i> Retirada: {{ formatData(item.dataRetirada) }}</span>
-        </div>
-
-        <div class="enc-lista-card__warn" *ngIf="podeFecharPedido(item)">
-          <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
-          Pedido ainda aberto — feche para gerar cobrança e entrega.
-          <button type="button" class="btn btn-sm btn-success" (click)="abrirModalFechar(item)">
-            Fechar pedido
-          </button>
-        </div>
-
-        <div class="enc-lista-card__footer">
-          <div class="enc-lista-card__footer-main">
-            <select class="form-select form-select-sm enc-lista-card__status"
-              [ngModel]="statusSelectSnapshot[item.id] || item.status"
-              (ngModelChange)="trocarStatus(item, $event)"
-              [disabled]="item.status === 'FECHADA'">
-              <option *ngFor="let op of statusOpcoes" [ngValue]="op.value">{{ op.label }}</option>
-            </select>
-            <strong class="enc-lista-card__total">{{ formatPreco(item.total) }}</strong>
-          </div>
-          <div class="enc-lista-card__actions">
-            <button type="button" class="btn btn-sm btn-success enc-lista-card__pay-btn"
-              *ngIf="podeFecharPedido(item)"
-              (click)="abrirModalFechar(item)"
-              title="Fechar pedido">
-              <i class="fas fa-lock" aria-hidden="true"></i>
-              <span>Fechar</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-info enc-lista-card__pay-btn"
-              *ngIf="item.status === 'FECHADA'"
-              (click)="toggleEntrega(item)"
-              title="Ver entrega">
-              <i class="fas fa-truck" aria-hidden="true"></i>
-              <span>Entrega</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-success enc-lista-card__pay-btn"
-              *ngIf="item.status === 'FECHADA' && isCobrancaPaga(item.id)"
-              (click)="togglePagamento(item)"
-              title="Ver cobrança">
-              <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i>
-              <span>Cobrança</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-primary enc-lista-card__pay-btn"
-              *ngIf="item.status === 'FECHADA' && !isCobrancaPaga(item.id)"
-              (click)="togglePagamento(item)"
-              title="Pagamento">
-              <i class="fas fa-qrcode" aria-hidden="true"></i>
-              <span>Pagar</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-warning" (click)="editar(item.id)" title="Editar"
-              [disabled]="item.status === 'FECHADA'">
-              <i class="fa fa-edit" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-danger" (click)="abrirModalExcluir(item)"
-              title="Excluir">
-              <i class="fa fa-trash" aria-hidden="true"></i>
-            </button>
-          </div>
-        </div>
-      </article>
+      <div class="enc-lista-pagination">
+        <span class="enc-lista-pagination__info">
+          {{ filtradas.length }} encomenda{{ filtradas.length === 1 ? '' : 's' }}
+          · {{ pageSize }} por página
+        </span>
+        <pagination-controls
+          id="encomendaLista"
+          [maxSize]="maxSize"
+          (pageChange)="onPageChange($event)"
+          [previousLabel]="labels.previousLabel"
+          [nextLabel]="labels.nextLabel">
+        </pagination-controls>
+      </div>
     </div>
   </div>
 
@@ -246,15 +604,24 @@
           (click)="selecionarFluxoAba('resumo')">
           <span>1</span> Resumo
         </button>
-        <button type="button" [class.is-active]="fluxoAba === 'pagamento'"
+        <button type="button"
+          [class.is-active]="fluxoAba === 'pagamento'"
+          [class.is-just-paid]="posPagamentoHighlight"
           (click)="selecionarFluxoAba('pagamento')">
           <span>2</span> Pagamento
         </button>
-        <button type="button" [class.is-active]="fluxoAba === 'entrega'"
+        <button type="button"
+          [class.is-active]="fluxoAba === 'entrega'"
+          [class.is-reveal]="entregaRevealAnim"
           (click)="selecionarFluxoAba('entrega')">
           <span>3</span> Entrega
         </button>
       </nav>
+
+      <div class="enc-flow__paid-banner" *ngIf="posPagamentoHighlight" aria-live="polite">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
+        Pagamento confirmado — abrindo o rastreio da entrega…
+      </div>
 
       <div class="enc-flow__body">
         <!-- Aba Resumo -->
@@ -297,7 +664,8 @@
         </div>
 
         <!-- Aba Pagamento -->
-        <div class="enc-flow__pane" *ngIf="fluxoAba === 'pagamento'">
+        <div class="enc-flow__pane" *ngIf="fluxoAba === 'pagamento'"
+          [class.is-paid-pulse]="posPagamentoHighlight">
           <div class="enc-pay__loading" *ngIf="cobrancaLoading[item.id]">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
             Carregando cobrança...
@@ -423,7 +791,8 @@
         </div>
 
         <!-- Aba Entrega -->
-        <div class="enc-flow__pane" *ngIf="fluxoAba === 'entrega'">
+        <div class="enc-flow__pane" *ngIf="fluxoAba === 'entrega'"
+          [class.is-entrega-reveal]="entregaRevealAnim">
           <div class="enc-ship__loading" *ngIf="entregaLoading[item.id]">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
             Carregando entrega...
@@ -445,33 +814,76 @@
               </span>
             </div>
 
-            <div class="enc-ship__retirada" *ngIf="ent.tipo === 'RETIRADA_LOJA'">
+            <div class="enc-ship__retirada" *ngIf="ent.tipo === 'RETIRADA_LOJA'"
+              [class.is-waiting]="ent.status === 'AGUARDANDO_RETIRADA'"
+              [class.is-done]="ent.status === 'RETIRADA' || ent.status === 'ENTREGUE'"
+              [class.is-pay-blocked]="retiradaBloqueadaPorPagamento(item.id)">
               <i class="fas fa-store" aria-hidden="true"></i>
-              <div>
+              <div class="enc-ship__retirada-copy">
                 <strong>Retirada na loja</strong>
-                <p>O cliente busca o pedido na padaria. Sem integração iFood.</p>
+                <p *ngIf="ent.status === 'AGUARDANDO_RETIRADA' && retiradaBloqueadaPorPagamento(item.id)">
+                  Pedido no balcão, mas a cobrança ainda está <em>pendente</em>. Confirme o pagamento (PIX ou boleto)
+                  antes de liberar a retirada.
+                </p>
+                <p *ngIf="ent.status === 'AGUARDANDO_RETIRADA' && podeConfirmarRetirada(item.id)">
+                  Pagamento ok. Quando o cliente buscar, confirme aqui — o pedido permanece em
+                  <em>Em operação</em> até a confirmação.
+                </p>
+                <p *ngIf="ent.status === 'RETIRADA' || ent.status === 'ENTREGUE'">
+                  Cliente retirou o pedido. Ciclo concluído.
+                </p>
+                <p *ngIf="ent.status !== 'AGUARDANDO_RETIRADA' && ent.status !== 'RETIRADA' && ent.status !== 'ENTREGUE'">
+                  O cliente busca o pedido na padaria. Sem integração iFood.
+                </p>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-secondary"
-                *ngIf="ent.status === 'AGUARDANDO_RETIRADA'"
+              <button type="button" class="btn btn-warning enc-ship__retirada-btn"
+                *ngIf="retiradaBloqueadaPorPagamento(item.id)"
+                (click)="fluxoAba = 'pagamento'">
+                <i class="fas fa-qrcode" aria-hidden="true"></i>
+                Ir ao pagamento
+              </button>
+              <button type="button" class="btn btn-success enc-ship__retirada-btn"
+                *ngIf="podeConfirmarRetirada(item.id)"
                 (click)="avancarRastreio(item.id)">
+                <i class="fas fa-check" aria-hidden="true"></i>
                 Confirmar retirada
               </button>
             </div>
 
             <div class="enc-ship__ifood" *ngIf="ent.tipo === 'ENTREGA_ENDERECO'">
-              <div class="enc-ship__live">
-                <div class="enc-ship__parceiro">
-                  <div class="enc-ship__parceiro-avatar" aria-hidden="true">
-                    <i class="fas fa-motorcycle"></i>
-                  </div>
-                  <div>
-                    <strong>{{ ent.parceiroNome || 'Parceiro iFood' }}</strong>
-                    <small>{{ ent.parceiroVeiculo || 'Moto' }} · iFood</small>
-                  </div>
+              <div class="enc-ship__pay-gate" *ngIf="!isCobrancaPaga(item.id)" role="status">
+                <i class="fas fa-lock" aria-hidden="true"></i>
+                <div>
+                  <strong>Aguardando pagamento</strong>
+                  <p>O parceiro só é liberado depois que a cobrança for paga (PIX ou boleto).</p>
                 </div>
+                <button type="button" class="btn btn-sm btn-warning"
+                  (click)="fluxoAba = 'pagamento'">
+                  Ir ao pagamento
+                </button>
+              </div>
+
+              <div class="enc-ship__live">
+                <button type="button" class="enc-ship__parceiro"
+                  (click)="abrirParceiroModal(ent, $event)"
+                  title="Ver perfil do parceiro"
+                  aria-label="Abrir perfil do parceiro com foto ampliada">
+                  <span class="enc-ship__parceiro-avatar">
+                    <img [src]="perfilParceiro(ent).foto"
+                      [alt]="'Foto de ' + (ent.parceiroNome || 'parceiro')" />
+                    <span class="enc-ship__parceiro-moto" aria-hidden="true">
+                      <i class="fas fa-motorcycle"></i>
+                    </span>
+                  </span>
+                  <span class="enc-ship__parceiro-copy">
+                    <strong>{{ ent.parceiroNome || 'Parceiro iFood' }}</strong>
+                    <small>{{ ent.parceiroVeiculo || 'Moto' }} · iFood · toque na foto</small>
+                    <em class="enc-ship__parceiro-lema">“{{ perfilParceiro(ent).lema }}”</em>
+                  </span>
+                </button>
                 <div class="enc-ship__eta" *ngIf="ent.status !== 'ENTREGUE'">
                   <span class="enc-ship__eta-label">Previsão</span>
-                  <strong>{{ formatEta(ent.etaMinutos) }}</strong>
+                  <strong>{{ isCobrancaPaga(item.id) ? formatEta(ent.etaMinutos) : '—' }}</strong>
                 </div>
                 <div class="enc-ship__eta is-done" *ngIf="ent.status === 'ENTREGUE'">
                   <span class="enc-ship__eta-label">Status</span>
@@ -498,7 +910,7 @@
                 <div class="enc-ship__progress-meta">
                   <small>{{ ent.progressoRota || 0 | number:'1.0-0' }}% do trajeto</small>
                   <button type="button" class="btn btn-sm btn-primary"
-                    *ngIf="entregaEmAndamento(ent.status)"
+                    *ngIf="entregaEmAndamento(ent.status) && isCobrancaPaga(item.id)"
                     (click)="avancarRastreio(item.id)">
                     Atualizar rastreio
                   </button>
@@ -529,8 +941,13 @@
             </div>
           </ng-container>
 
-          <div class="text-muted" *ngIf="!entregaLoading[item.id] && !entregas[item.id]">
-            Entrega não encontrada para esta encomenda.
+          <div class="enc-ship__empty" *ngIf="!entregaLoading[item.id] && !entregas[item.id]">
+            <i class="fas fa-truck" aria-hidden="true"></i>
+            <p>{{ entregaErro[item.id] || 'Entrega não encontrada para esta encomenda.' }}</p>
+            <button type="button" class="btn btn-sm btn-outline-primary"
+              (click)="recarregarEntregaFluxo()">
+              <i class="fas fa-sync-alt" aria-hidden="true"></i> Tentar novamente
+            </button>
           </div>
         </div>
       </div>
@@ -627,6 +1044,41 @@
     </div>
   </div>
 
+  <app-endereco-invalido-modal
+    [aberto]="modalEnderecoAberto"
+    [problemas]="problemasEndereco"
+    [clienteNome]="clienteEnderecoNome"
+    [clienteId]="clienteEnderecoId"
+    contexto="entrega"
+    (fechar)="fecharModalEndereco()"
+    (corrigir)="irCorrigirCliente($event)">
+  </app-endereco-invalido-modal>
+
+  <!-- Perfil do parceiro (estilo iFood) — z-index acima do fluxo -->
+  <div class="enc-parceiro-modal" *ngIf="parceiroModal as p" role="dialog" aria-modal="true"
+    aria-labelledby="encParceiroTitulo">
+    <div class="enc-parceiro-modal__backdrop" (click)="fecharParceiroModal()"></div>
+    <div class="enc-parceiro-modal__panel" (click)="$event.stopPropagation()">
+      <button type="button" class="enc-parceiro-modal__close" (click)="fecharParceiroModal()"
+        aria-label="Fechar">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+      <div class="enc-parceiro-modal__photo">
+        <img [src]="p.foto" [alt]="'Foto ampliada de ' + p.nome" />
+        <span class="enc-parceiro-modal__moto" aria-hidden="true">
+          <i class="fas fa-motorcycle"></i>
+        </span>
+      </div>
+      <h5 id="encParceiroTitulo">{{ p.nome }}</h5>
+      <p class="enc-parceiro-modal__lema">“{{ p.lema }}”</p>
+      <div class="enc-parceiro-modal__stats">
+        <span><i class="fas fa-star" aria-hidden="true"></i> {{ p.nota | number:'1.1-2' }}</span>
+        <span><i class="fas fa-box" aria-hidden="true"></i> {{ p.entregas }} entregas</span>
+      </div>
+      <p class="enc-parceiro-modal__hint">Parceiro iFood · toque fora ou Esc para fechar</p>
+    </div>
+  </div>
+
   <div class="enc-modal" *ngIf="modalExcluirAberto" role="dialog" aria-modal="true"
     aria-labelledby="encModalExcluirTitulo">
     <div class="enc-modal__backdrop" (click)="cancelarModalExcluir()"></div>
@@ -657,7 +1109,7 @@
 
       <footer class="enc-modal__foot">
         <button type="button" class="btn btn-outline-secondary" (click)="cancelarModalExcluir()"
-          [disabled]="excluindo">Cancelar</button>
+          [disabled]="excluindo">Voltar</button>
         <button type="button" class="btn btn-danger" (click)="confirmarExclusao()"
           [disabled]="excluindo">
           <span class="spinner-border spinner-border-sm me-1" *ngIf="excluindo" aria-hidden="true"></span>
@@ -666,4 +1118,68 @@
       </footer>
     </div>
   </div>
+
+  <div class="enc-modal" *ngIf="modalCancelarAberto" role="dialog" aria-modal="true"
+    aria-labelledby="encModalCancelarTitulo">
+    <div class="enc-modal__backdrop" (click)="fecharModalCancelar()"></div>
+    <div class="enc-modal__panel enc-modal__panel--danger">
+      <header class="enc-modal__head">
+        <div>
+          <h5 id="encModalCancelarTitulo">Cancelar encomenda</h5>
+          <p *ngIf="encomendaCancelando">
+            Pedido #{{ encomendaCancelando.id }} · {{ encomendaCancelando.clienteNome || 'Cliente' }}
+            · {{ formatPreco(encomendaCancelando.total) }}
+          </p>
+        </div>
+        <button type="button" class="enc-modal__close" (click)="fecharModalCancelar()"
+          [disabled]="cancelando" aria-label="Fechar">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="enc-modal__danger-body">
+        <span class="enc-modal__danger-icon" aria-hidden="true">
+          <i class="fas fa-ban"></i>
+        </span>
+        <div>
+          <strong>{{ textoConfirmacaoCancelamento() }}</strong>
+          <p *ngIf="encomendaCancelando && isCobrancaPaga(encomendaCancelando.id)">
+            O pagamento será marcado como estornado (modo desenvolvimento) e a retirada/entrega será cancelada.
+          </p>
+          <p *ngIf="encomendaCancelando && !isCobrancaPaga(encomendaCancelando.id)">
+            O pedido sai da fila do balcão. Se houver cobrança pendente, ela também será cancelada.
+          </p>
+        </div>
+      </div>
+
+      <label class="enc-modal__motivo" for="encMotivoCancelamento">
+        Motivo (opcional)
+        <textarea
+          id="encMotivoCancelamento"
+          class="form-control"
+          rows="2"
+          maxlength="200"
+          [(ngModel)]="motivoCancelamento"
+          [disabled]="cancelando"
+          placeholder="Ex.: cliente desistiu, erro no pedido…"></textarea>
+      </label>
+
+      <footer class="enc-modal__foot">
+        <button type="button" class="btn btn-outline-secondary" (click)="fecharModalCancelar()"
+          [disabled]="cancelando">Voltar</button>
+        <button type="button" class="btn btn-danger" (click)="confirmarCancelamento()"
+          [disabled]="cancelando">
+          <span class="spinner-border spinner-border-sm me-1" *ngIf="cancelando" aria-hidden="true"></span>
+          Confirmar cancelamento
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <app-encomenda-ajuste-rapido
+    *ngIf="ajusteEncomendaId"
+    [encomendaId]="ajusteEncomendaId"
+    (salvo)="onAjusteSalvo($event)"
+    (fechado)="fecharAjusteRapido()">
+  </app-encomenda-ajuste-rapido>
 </div>

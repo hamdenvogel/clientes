@@ -1,0 +1,241 @@
+<div class="enc-ajuste" role="dialog" aria-modal="true" aria-labelledby="encAjusteTitulo">
+  <div class="enc-ajuste__backdrop" (click)="cancelar()"></div>
+  <div class="enc-ajuste__panel">
+    <header class="enc-ajuste__head">
+      <div class="enc-ajuste__who">
+        <span class="enc-ajuste__id">#{{ encomenda.id || encomendaId }}</span>
+        <div>
+          <h5 id="encAjusteTitulo">Ajustar pedido</h5>
+          <p>{{ encomenda.clienteNome || 'Carregando…' }}</p>
+        </div>
+      </div>
+      <button type="button" class="enc-ajuste__close" (click)="cancelar()"
+        [disabled]="salvando" aria-label="Fechar">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="enc-ajuste__alerts">
+      <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
+    </div>
+
+    <div class="enc-ajuste__loading" *ngIf="carregando">
+      <span class="spinner-border text-warning" role="status" aria-hidden="true"></span>
+      <span>Carregando pedido…</span>
+    </div>
+
+    <ng-container *ngIf="!carregando">
+      <div class="enc-ajuste__blocked" *ngIf="bloqueado" role="status">
+        <i class="fas fa-lock" aria-hidden="true"></i>
+        <span>{{ motivoBloqueio }}</span>
+      </div>
+
+      <nav class="enc-ajuste__tabs" aria-label="Seções do ajuste">
+        <button type="button" [class.is-active]="aba === 'itens'" (click)="aba = 'itens'">
+          <i class="fas fa-shopping-bag" aria-hidden="true"></i>
+          Itens <span>{{ totalItens }}</span>
+        </button>
+        <button type="button" [class.is-active]="aba === 'brindes'" (click)="aba = 'brindes'">
+          <i class="fas fa-gift" aria-hidden="true"></i>
+          Brindes <span>{{ totalBrindes }}</span>
+        </button>
+      </nav>
+
+      <div class="enc-ajuste__body">
+        <!-- ITENS -->
+        <section *ngIf="aba === 'itens'" class="enc-ajuste__section">
+          <div class="enc-ajuste__toolbar" *ngIf="!bloqueado">
+            <button type="button" class="btn btn-sm btn-outline-primary"
+              (click)="seletorProdutoAberto = !seletorProdutoAberto; seletorBrindeAberto = false">
+              <i class="fas fa-plus" aria-hidden="true"></i>
+              Incluir produto
+            </button>
+          </div>
+
+          <div class="enc-ajuste__picker" *ngIf="seletorProdutoAberto && !bloqueado">
+            <input type="search" class="form-control form-control-sm"
+              [(ngModel)]="filtroProduto" name="ajusteFiltroProduto"
+              placeholder="Buscar produto…" autocomplete="off" />
+            <ul class="enc-ajuste__picker-list" *ngIf="produtosFiltrados.length; else semProduto">
+              <li *ngFor="let p of produtosFiltrados">
+                <button type="button" class="enc-ajuste__picker-item"
+                  [disabled]="!produtoOfertavel(p)"
+                  (click)="incluirProduto(p, 1)">
+                  <strong>{{ p.descricao }}</strong>
+                  <small>{{ formatPreco(p.preco) }}</small>
+                </button>
+              </li>
+            </ul>
+            <ng-template #semProduto>
+              <p class="enc-ajuste__empty-hint">Nenhum produto encontrado.</p>
+            </ng-template>
+          </div>
+
+          <div class="enc-ajuste__empty" *ngIf="!encomenda.itens?.length">
+            <i class="fas fa-shopping-basket" aria-hidden="true"></i>
+            <strong>Sem itens</strong>
+            <p>Inclua ao menos um produto para salvar.</p>
+          </div>
+
+          <article class="enc-ajuste__row" [class.has-discount]="temDescontoItem(item)"
+            *ngFor="let item of encomenda.itens; let i = index">
+            <div class="enc-ajuste__info">
+              <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
+              <small>{{ formatPreco(item.precoUnitario) }} un.</small>
+              <em class="enc-ajuste__disc-tag" *ngIf="temDescontoItem(item)">
+                −{{ formatPreco(descontoAbsolutoItem(item)) }}
+              </em>
+            </div>
+            <div class="enc-ajuste__qty">
+              <button type="button" (click)="alterarQtdItem(i, -1)"
+                [disabled]="bloqueado" aria-label="Diminuir">−</button>
+              <input type="number" class="form-control" min="1"
+                [(ngModel)]="item.quantidade" [name]="'ajusteQtd' + i"
+                [disabled]="bloqueado" />
+              <button type="button" (click)="alterarQtdItem(i, 1)"
+                [disabled]="bloqueado" aria-label="Aumentar">+</button>
+            </div>
+            <strong class="enc-ajuste__sub">
+              <span class="enc-ajuste__sub-old" *ngIf="temDescontoItem(item)">
+                {{ formatPreco(subtotalBrutoItem(item)) }}
+              </span>
+              {{ formatPreco(subtotalLiquidoItem(item)) }}
+            </strong>
+            <button type="button" class="enc-ajuste__remove" (click)="removerItem(i)"
+              [disabled]="bloqueado" title="Remover">
+              <i class="fa fa-trash" aria-hidden="true"></i>
+            </button>
+            <div class="enc-ajuste__item-disc" *ngIf="!bloqueado">
+              <span class="enc-ajuste__disc-label">
+                <i class="fas fa-tags" aria-hidden="true"></i> Desconto
+              </span>
+              <div class="enc-ajuste__seg" role="group" aria-label="Tipo de desconto do item">
+                <button type="button"
+                  [class.is-active]="(item.descontoTipo || 'VALOR') === 'VALOR'"
+                  (click)="setDescontoTipoItem(item, 'VALOR')">R$</button>
+                <button type="button"
+                  [class.is-active]="item.descontoTipo === 'PERCENTUAL'"
+                  (click)="setDescontoTipoItem(item, 'PERCENTUAL')">%</button>
+              </div>
+              <input type="number" class="form-control form-control-sm" min="0" step="0.01"
+                [name]="'ajusteItemDesc' + i"
+                [ngModel]="item.descontoValor || 0"
+                (ngModelChange)="onDescontoItemChange(item, $event)"
+                [attr.aria-label]="'Desconto do item ' + (item.produtoDescricao || item.produtoId)" />
+            </div>
+          </article>
+        </section>
+
+        <!-- BRINDES -->
+        <section *ngIf="aba === 'brindes'" class="enc-ajuste__section">
+          <div class="enc-ajuste__toolbar" *ngIf="!bloqueado">
+            <button type="button" class="btn btn-sm btn-outline-success"
+              (click)="seletorBrindeAberto = !seletorBrindeAberto; seletorProdutoAberto = false">
+              <i class="fas fa-gift" aria-hidden="true"></i>
+              Incluir brinde
+            </button>
+          </div>
+
+          <div class="enc-ajuste__picker" *ngIf="seletorBrindeAberto && !bloqueado">
+            <input type="search" class="form-control form-control-sm"
+              [(ngModel)]="filtroBrinde" name="ajusteFiltroBrinde"
+              placeholder="Buscar brinde…" autocomplete="off" />
+            <ul class="enc-ajuste__picker-list" *ngIf="brindesFiltrados.length; else semBrinde">
+              <li *ngFor="let b of brindesFiltrados">
+                <button type="button" class="enc-ajuste__picker-item"
+                  [disabled]="(b.estoque || 0) < 1 && !qtdBrindeNoCarrinho(+b.id)"
+                  (click)="adicionarBrinde(b, 1)">
+                  <strong>{{ b.nome }}</strong>
+                  <small>Estoque: {{ b.estoque || 0 }}</small>
+                </button>
+              </li>
+            </ul>
+            <ng-template #semBrinde>
+              <p class="enc-ajuste__empty-hint">Nenhum brinde encontrado.</p>
+            </ng-template>
+          </div>
+
+          <div class="enc-ajuste__empty" *ngIf="!encomenda.brindes?.length">
+            <i class="fas fa-gift" aria-hidden="true"></i>
+            <strong>Sem brindes</strong>
+            <p>Brindes são opcionais neste pedido.</p>
+          </div>
+
+          <article class="enc-ajuste__row enc-ajuste__row--gift"
+            *ngFor="let item of encomenda.brindes; let i = index">
+            <div class="enc-ajuste__info">
+              <strong>{{ item.brindeNome || ('#' + item.brindeId) }}</strong>
+              <small>Grátis</small>
+            </div>
+            <div class="enc-ajuste__qty">
+              <button type="button" (click)="alterarQtdBrinde(i, -1)"
+                [disabled]="bloqueado" aria-label="Diminuir">−</button>
+              <input type="number" class="form-control" min="1"
+                [(ngModel)]="item.quantidade" [name]="'ajusteBrindeQtd' + i"
+                [disabled]="bloqueado" />
+              <button type="button" (click)="alterarQtdBrinde(i, 1)"
+                [disabled]="bloqueado" aria-label="Aumentar">+</button>
+            </div>
+            <strong class="enc-ajuste__sub">R$ 0,00</strong>
+            <button type="button" class="enc-ajuste__remove" (click)="removerBrinde(i)"
+              [disabled]="bloqueado" title="Remover">
+              <i class="fa fa-trash" aria-hidden="true"></i>
+            </button>
+          </article>
+        </section>
+      </div>
+
+      <aside class="enc-ajuste__totais">
+        <div class="enc-ajuste__cart-disc" *ngIf="!bloqueado">
+          <span class="enc-ajuste__disc-label">
+            <i class="fas fa-percent" aria-hidden="true"></i> Desconto do carrinho
+          </span>
+          <div class="enc-ajuste__seg" role="group" aria-label="Tipo de desconto do carrinho">
+            <button type="button"
+              [class.is-active]="(encomenda.descontoTipo || 'VALOR') === 'VALOR'"
+              (click)="setDescontoTipoCarrinho('VALOR')">R$</button>
+            <button type="button"
+              [class.is-active]="encomenda.descontoTipo === 'PERCENTUAL'"
+              (click)="setDescontoTipoCarrinho('PERCENTUAL')">%</button>
+          </div>
+          <input type="number" class="form-control form-control-sm" min="0" step="0.01"
+            name="ajusteDescCarrinho"
+            [ngModel]="encomenda.descontoValor || 0"
+            (ngModelChange)="onDescontoCarrinhoChange($event)"
+            aria-label="Valor do desconto do carrinho" />
+        </div>
+
+        <dl class="enc-ajuste__summary">
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{{ formatPreco(subtotalBruto) }}</dd>
+          </div>
+          <div *ngIf="totalEconomia > 0">
+            <dt>Economia</dt>
+            <dd class="is-save">−{{ formatPreco(totalEconomia) }}</dd>
+          </div>
+          <div class="enc-ajuste__summary-total">
+            <dt>Total</dt>
+            <dd>{{ formatPreco(totalCalculado) }}</dd>
+          </div>
+        </dl>
+      </aside>
+    </ng-container>
+
+    <footer class="enc-ajuste__foot">
+      <button type="button" class="btn btn-link enc-ajuste__link"
+        (click)="abrirFormularioCompleto()" [disabled]="salvando || !encomenda?.id">
+        Abrir formulário completo
+      </button>
+      <div class="enc-ajuste__actions">
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelar()"
+          [disabled]="salvando">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="salvar()"
+          [disabled]="salvando || carregando || bloqueado || !encomenda.itens?.length">
+          <span class="spinner-border spinner-border-sm me-1" *ngIf="salvando" aria-hidden="true"></span>
+          Salvar
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>

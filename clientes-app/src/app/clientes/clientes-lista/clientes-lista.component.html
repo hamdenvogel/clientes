@@ -97,9 +97,7 @@
       </div>
     </div>
 
-    <div *ngIf="loading" class="alert alert-info" role="status">Carregando dados...</div>
-
-    <div class="crud-table">
+    <div class="crud-table" *ngIf="!loading">
       <div class="table-responsive">
         <table id="tbl_clientes" class="table table-hover table-striped" aria-label="Tabela de clientes">
           <thead>
@@ -111,17 +109,28 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let item of collectionCustomPagination.data | paginate: configCustomPagination">
+            <tr *ngFor="let item of collectionCustomPagination.data | paginate: configCustomPagination"
+              class="cli-lista-row"
+              title="Duplo clique para ver detalhes"
+              (dblclick)="abrirDetalhe(item)">
               <td>
-                <em class="text-item-grid">{{ item.nome }}</em>
-                <div id="pix" *ngIf="item.pix!=undefined">
-                  <span class="text-twitter">PIX:</span>
-                  <em class="text-facebook">{{ item.pix }}</em>
+                <div class="cli-lista-who">
+                  <span class="cli-lista-avatar" aria-hidden="true">
+                    <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="'Foto de ' + item.nome" />
+                    <ng-container *ngIf="!item.fotoUrl">{{ inicialCliente(item.nome) }}</ng-container>
+                  </span>
+                  <div class="cli-lista-who__text">
+                    <em class="text-item-grid">{{ item.nome }}</em>
+                    <div id="pix" *ngIf="item.pix!=undefined">
+                      <span class="text-twitter">PIX:</span>
+                      <em class="text-facebook">{{ item.pix }}</em>
+                    </div>
+                  </div>
                 </div>
               </td>
               <td>{{ formatCpf(item.cpf) }}</td>
               <td>{{ item.dataCadastro }}</td>
-              <td class="crud-table__actions">
+              <td class="crud-table__actions" (dblclick)="$event.stopPropagation()">
                 <button class="btn btn-primary btn-sm crud-table__action" routerLink="/clientes/form/{{ item.id }}" title="Editar cliente">
                   <i class="fa fa-edit" aria-hidden="true"></i>
                   Editar
@@ -155,5 +164,79 @@
       <button type="button" class="btn btn-primary" (click)="ok()">OK</button>
     </div>
   </ng-template>
+
+  <div class="crud-detalhe" *ngIf="modalDetalheAberto && clienteDetalhe" role="dialog" aria-modal="true"
+    aria-labelledby="cliDetalheTitulo">
+    <div class="crud-detalhe__backdrop" (click)="fecharDetalhe()"></div>
+    <div class="crud-detalhe__panel">
+      <header class="crud-detalhe__head">
+        <div>
+          <h5 id="cliDetalheTitulo">Detalhes do cliente</h5>
+          <p *ngIf="clienteDetalhe.id">Registro #{{ clienteDetalhe.id }}</p>
+        </div>
+        <button type="button" class="crud-detalhe__close" (click)="fecharDetalhe()" aria-label="Fechar">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="crud-detalhe__loading" *ngIf="carregandoDetalhe">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        Carregando detalhes...
+      </div>
+
+      <div class="crud-detalhe__body" *ngIf="!carregandoDetalhe">
+        <div class="crud-detalhe__hero">
+          <span class="crud-detalhe__avatar" aria-hidden="true">
+            <img *ngIf="clienteDetalhe.fotoUrl" [src]="clienteDetalhe.fotoUrl"
+              [alt]="'Foto de ' + clienteDetalhe.nome" />
+            <ng-container *ngIf="!clienteDetalhe.fotoUrl">{{ inicialCliente(clienteDetalhe.nome) }}</ng-container>
+          </span>
+          <div>
+            <strong>{{ clienteDetalhe.nome || '—' }}</strong>
+            <small *ngIf="clienteDetalhe.cpf">CPF {{ formatCpf(clienteDetalhe.cpf) }}</small>
+          </div>
+        </div>
+
+        <dl class="crud-detalhe__grid">
+          <div>
+            <dt>PIX</dt>
+            <dd>{{ clienteDetalhe.pix || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Cadastro</dt>
+            <dd>{{ clienteDetalhe.dataCadastro || '—' }}</dd>
+          </div>
+          <div>
+            <dt>CEP</dt>
+            <dd>{{ clienteDetalhe.cep || '—' }}</dd>
+          </div>
+          <div>
+            <dt>UF / Cidade</dt>
+            <dd>{{ (clienteDetalhe.uf || '—') + ' / ' + (clienteDetalhe.cidade || '—') }}</dd>
+          </div>
+          <div class="crud-detalhe__full">
+            <dt>Endereço</dt>
+            <dd>{{ clienteDetalhe.endereco || '—' }}</dd>
+          </div>
+          <div class="crud-detalhe__full">
+            <dt>Complemento</dt>
+            <dd>{{ clienteDetalhe.complemento || '—' }}</dd>
+          </div>
+          <div>
+            <dt>ID usuário (login)</dt>
+            <dd>{{ clienteDetalhe.usuarioId != null ? clienteDetalhe.usuarioId : '—' }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <footer class="crud-detalhe__foot">
+        <button type="button" class="btn btn-outline-secondary" (click)="fecharDetalhe()">Fechar</button>
+        <button type="button" class="btn btn-primary" (click)="editarDoDetalhe()">
+          <i class="fa fa-edit" aria-hidden="true"></i>
+          Editar
+        </button>
+      </footer>
+    </div>
+  </div>
 </div>
 

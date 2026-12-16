@@ -13,4 +13,6 @@ public class Endereco {
 	private String bairro;
 	private String localidade;
 	private String uf;
+	/** ViaCEP devolve erro=true quando o CEP não existe. */
+	private Boolean erro;
 }

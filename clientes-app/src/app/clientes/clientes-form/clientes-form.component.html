@@ -45,27 +45,35 @@
             </div>
 
             <div class="col-lg-4">
-              <div class="crud-photo-panel">
+              <div class="crud-photo-panel foto-dropzone" [class.is-dragover]="dropAtivo"
+                   (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDropFoto($event)">
                 <div class="form-group crud-photo-preview">
                   <label>Foto</label>
                   <img class="crud-photo crud-photo--clickable"
+                       [class.crud-photo--zoomable]="temFotoReal"
                        [src]="foto || fotoNotFound"
                        alt="Foto do cliente"
                        role="button"
                        tabindex="0"
-                       title="Clique para escolher arquivo"
-                       (click)="inputFile.click()"
-                       (keydown.enter)="inputFile.click()"
-                       (keydown.space)="inputFile.click(); $event.preventDefault()" />
+                       [title]="temFotoReal ? 'Clique para ampliar' : 'Clique ou arraste a foto'"
+                       (click)="onFotoClick(inputFile)"
+                       (keydown.enter)="onFotoClick(inputFile)"
+                       (keydown.space)="onFotoClick(inputFile); $event.preventDefault()" />
                 </div>
 
                 <div class="crud-photo-tools crud-photo-tools--side">
-                  <input type="file" name="file" id="clienteFotoFile" #inputFile class="form-control-file crud-file-input" (change)="selectFile($event)" />
+                  <input type="file" name="file" id="clienteFotoFile" #inputFile
+                         class="form-control-file crud-file-input"
+                         [attr.accept]="fotoAccept"
+                         (change)="selectFile($event)" />
                   <label class="btn btn-primary crud-file-button" for="clienteFotoFile">
                     <i class="fas fa-upload"></i>
                     Escolher arquivo
                   </label>
                   <small class="crud-file-name">{{ getSelectedFileName() }}</small>
+                  <small class="foto-dropzone__hint d-block mt-1">
+                    Arraste e solte · JPG/PNG/WEBP · máx. 5 MB
+                  </small>
 
                   <div class="form-group" *ngIf="cliente.id && filename">
                     <button type="button" class="btn btn-danger ml-1" (click)="deletarImagem()">
@@ -194,7 +202,28 @@
         </div>
     </form>
 </div>
+
+<app-endereco-invalido-modal
+  [aberto]="modalEnderecoAberto"
+  [problemas]="problemasEndereco"
+  [clienteNome]="cliente?.nome"
+  [clienteId]="id || null"
+  contexto="cadastro"
+  (fechar)="fecharModalEndereco()"
+  (corrigir)="fecharModalEndereco()">
+</app-endereco-invalido-modal>
+
+<app-foto-invalida-modal
+  [aberto]="modalFotoInvalida"
+  [problemas]="problemasFoto"
+  (fechar)="fecharModalFoto()">
+</app-foto-invalida-modal>
+
+<app-foto-zoom-modal
+  [aberto]="modalFotoZoom"
+  [src]="fotoZoomSrc"
+  [alt]="'Foto de ' + (cliente?.nome || 'cliente')"
+  [titulo]="cliente?.nome || 'Foto do cliente'"
+  (fechar)="fecharZoomFoto()">
+</app-foto-zoom-modal>
 </div>
-
-
-

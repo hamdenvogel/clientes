@@ -56,14 +56,25 @@
         </div>
 
         <div class="col-md-5">
-          <div class="brinde-photo">
+          <div class="brinde-photo foto-dropzone" [class.is-dragover]="dropAtivo"
+            (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDropFoto($event)">
             <div class="brinde-photo__preview">
-              <img *ngIf="fotoExibida" [src]="fotoExibida" [alt]="brinde.nome || 'Brinde'" />
+              <img *ngIf="fotoExibida" class="crud-photo--zoomable"
+                [src]="fotoExibida" [alt]="brinde.nome || 'Brinde'"
+                role="button" tabindex="0"
+                title="Clique para ampliar"
+                (click)="abrirZoomFoto(); $event.stopPropagation()"
+                (keydown.enter)="abrirZoomFoto()"
+                (keydown.space)="abrirZoomFoto(); $event.preventDefault()" />
               <i *ngIf="!fotoExibida" class="fas fa-gift" aria-hidden="true"></i>
             </div>
+            <p class="foto-dropzone__hint">
+              Arraste e solte a foto aqui, ou escolha um arquivo.
+              <span>JPG, PNG ou WEBP · máx. 5 MB</span>
+            </p>
             <label class="btn btn-sm btn-outline-secondary mb-0">
               <i class="fas fa-camera" aria-hidden="true"></i> Escolher foto
-              <input type="file" accept="image/jpeg,image/png,image/webp" hidden
+              <input type="file" [attr.accept]="fotoAccept" hidden
                 (change)="onFileChange($event)" />
             </label>
             <button type="button" class="btn btn-sm btn-outline-danger"
@@ -85,3 +96,17 @@
     </form>
   </div>
 </div>
+
+<app-foto-invalida-modal
+  [aberto]="modalFotoInvalida"
+  [problemas]="problemasFoto"
+  (fechar)="fecharModalFoto()">
+</app-foto-invalida-modal>
+
+<app-foto-zoom-modal
+  [aberto]="modalFotoZoom"
+  [src]="fotoZoomSrc"
+  [alt]="brinde?.nome || 'Brinde'"
+  [titulo]="brinde?.nome || 'Foto do brinde'"
+  (fechar)="fecharZoomFoto()">
+</app-foto-zoom-modal>

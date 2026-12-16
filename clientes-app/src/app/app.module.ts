@@ -4,6 +4,8 @@ import { PratoDoDiaModule } from './prato-do-dia/prato-do-dia.module';
 import { DestaqueDoDiaModule } from './destaque-do-dia/destaque-do-dia.module';
 import { EncomendaModule } from './encomenda/encomenda.module';
 import { BrindeModule } from './brinde/brinde.module';
+import { RelatoriosModule } from './relatorios/relatorios.module';
+import { NatalinosModule } from './natalinos/natalinos.module';
 import { SharedModule } from './shared/shared.module';
 import { PacoteModule } from './pacote/pacote.module';
 
@@ -32,6 +34,7 @@ import { ConfirmarCadastroComponent } from './login/confirmar-cadastro.component
 import { LayoutComponent } from './layout/layout.component'
 import { AuthService } from './auth.service';
 import { TokenInterceptor } from './token.interceptor';
+import { LoadingInterceptor } from './loading.interceptor';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ToastrModule } from 'ngx-toastr';
 import { NgxPaginationModule } from 'ngx-pagination';
@@ -71,6 +74,8 @@ import { AlertMessageModule } from './alert-message/alert-message.module';
     DestaqueDoDiaModule,
     EncomendaModule,
     BrindeModule,
+    RelatoriosModule,
+    NatalinosModule,
     BrowserAnimationsModule, // required animations module
     ToastrModule.forRoot(), // ToastrModule added
     SistemaInfoModule,
@@ -87,6 +92,11 @@ import { AlertMessageModule } from './alert-message/alert-message.module';
     {
       provide: HTTP_INTERCEPTORS,
       useClass: TokenInterceptor,
+      multi: true
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: LoadingInterceptor,
       multi: true
     },
     { provide: ErrorHandler, useClass: GlobalErrorHandler },

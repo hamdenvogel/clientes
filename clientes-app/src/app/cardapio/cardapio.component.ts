@@ -64,8 +64,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.carregar();
-    this.carregarPratoHoje();
-    this.carregarDestaquesHoje();
   }
 
   get favoritos(): Produto[] {
@@ -95,11 +93,22 @@ export class CardapioComponent implements OnInit, OnDestroy {
           (a.descricao || '').localeCompare(b.descricao || '', 'pt-BR')
         );
         this.categorias = Array.from(
-          new Set(this.produtos.map(p => (p.categoria || 'Outros').trim() || 'Outros'))
+          new Set(
+            this.produtos
+              .map(p => (p.categoria || 'Outros').trim() || 'Outros')
+              .filter(cat => !this.isCategoriaNatalina(cat))
+          )
         ).sort((a, b) => a.localeCompare(b, 'pt-BR'));
         this.montarSecoes();
-        this.carregarMiniaturas(this.produtos);
+        // Libera a tela assim que a lista chega; fotos entram em background.
         this.loading = false;
+        const prioridade = (this.itensVisiveis || []).slice(0, 16);
+        const restante = this.produtos.filter(p => !prioridade.some(x => x.id === p.id));
+        this.carregarMiniaturas(prioridade, () => {
+          if (restante.length) {
+            this.carregarMiniaturas(restante);
+          }
+        });
       },
       error: () => {
         this.produtos = [];
@@ -140,7 +149,9 @@ export class CardapioComponent implements OnInit, OnDestroy {
   }
 
   private produtosVisiveisBase(): Produto[] {
-    return (this.produtos || []).filter(p => visivelNoCardapio(p.status));
+    return (this.produtos || []).filter(p =>
+      visivelNoCardapio(p.status) && !this.isCategoriaNatalina(p.categoria)
+    );
   }
 
   private carregarMiniaturasDestaques(lista: DestaqueDoDia[]): void {
@@ -322,6 +333,10 @@ export class CardapioComponent implements OnInit, OnDestroy {
     setTimeout(() => this.modalAnimando = false, 220);
   }
 
+  private isCategoriaNatalina(categoria: string): boolean {
+    return (categoria || '').toLowerCase().includes('natal');
+  }
+
   private montarSecoes(): void {
     const termo = (this.pesquisa || '').trim().toLowerCase();
     const filtrados = this.produtos.filter(p => {
@@ -329,6 +344,10 @@ export class CardapioComponent implements OnInit, OnDestroy {
         return false;
       }
       const cat = (p.categoria || 'Outros').trim() || 'Outros';
+      // Natalinos ficam na página dedicada /natalinos
+      if (this.isCategoriaNatalina(cat)) {
+        return false;
+      }
       if (this.categoriaAtiva && cat !== this.categoriaAtiva) {
         return false;
       }
@@ -364,27 +383,63 @@ export class CardapioComponent implements OnInit, OnDestroy {
     }
   }
 
-  private carregarMiniaturas(produtos: Produto[]): void {
-    this.objectUrls.forEach(url => URL.revokeObjectURL(url));
-    this.objectUrls = [];
-    (produtos || []).forEach(produto => {
-      if (!produto?.id) {
-        return;
+  private carregarMiniaturas(produtos: Produto[], done?: () => void): void {
+    const items = (produtos || []).filter(produto => !!produto?.id);
+    if (!items.length) {
+      if (done) {
+        done();
       }
-      this.produtoService.obterImagemPrincipal(produto.id).subscribe({
-        next: (blob: Blob) => {
-          if (!blob || blob.size === 0 || (blob.type && !blob.type.startsWith('image/'))) {
-            produto.fotoUrl = null;
-            return;
-          }
-          const objectUrl = URL.createObjectURL(blob);
-          this.objectUrls.push(objectUrl);
-          produto.fotoUrl = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
-        },
-        error: () => {
+      return;
+    }
+
+    // Limita concorrência para não saturar a API / conexão.
+    const concurrency = 4;
+    let index = 0;
+    let active = 0;
+    let finished = 0;
+
+    const pump = () => {
+      while (active < concurrency && index < items.length) {
+        const produto = items[index++];
+        active += 1;
+        if (!produto.fotoUrl) {
           produto.fotoUrl = null;
         }
-      });
-    });
+        this.produtoService.obterImagemPrincipal(produto.id).subscribe({
+          next: (blob: Blob) => {
+            if (!blob || blob.size === 0 || (blob.type && !blob.type.startsWith('image/'))) {
+              produto.fotoUrl = null;
+            } else {
+              const objectUrl = URL.createObjectURL(blob);
+              this.objectUrls.push(objectUrl);
+              produto.fotoUrl = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
+            }
+            active -= 1;
+            finished += 1;
+            if (finished >= items.length) {
+              if (done) {
+                done();
+              }
+            } else {
+              pump();
+            }
+          },
+          error: () => {
+            produto.fotoUrl = null;
+            active -= 1;
+            finished += 1;
+            if (finished >= items.length) {
+              if (done) {
+                done();
+              }
+            } else {
+              pump();
+            }
+          }
+        });
+      }
+    };
+
+    pump();
   }
 }

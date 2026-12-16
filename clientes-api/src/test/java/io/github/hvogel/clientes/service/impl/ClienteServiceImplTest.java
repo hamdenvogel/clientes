@@ -37,6 +37,9 @@ class ClienteServiceImplTest {
     @Mock
     private ServicoPrestadoCascadeDeleteService servicoPrestadoCascadeDeleteService;
 
+    @Mock
+    private EnderecoClienteValidator enderecoClienteValidator;
+
     @InjectMocks
     private ClienteServiceImpl service;
 

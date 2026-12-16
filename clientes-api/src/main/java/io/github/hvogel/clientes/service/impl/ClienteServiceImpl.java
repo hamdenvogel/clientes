@@ -24,15 +24,18 @@ public class ClienteServiceImpl implements ClienteService {
 	
 	private final ClienteRepository repository;
 		private final ServicoPrestadoCascadeDeleteService servicoPrestadoCascadeDeleteService;
-	private final GoogleService googleService;	
+	private final GoogleService googleService;
+	private final EnderecoClienteValidator enderecoClienteValidator;
 
 	public ClienteServiceImpl(ClienteRepository repository,
 				ServicoPrestadoCascadeDeleteService servicoPrestadoCascadeDeleteService,
-				GoogleService googleService) {
+				GoogleService googleService,
+				EnderecoClienteValidator enderecoClienteValidator) {
 		super();
 		this.repository = repository;
 			this.servicoPrestadoCascadeDeleteService = servicoPrestadoCascadeDeleteService;
 		this.googleService = googleService;
+		this.enderecoClienteValidator = enderecoClienteValidator;
 	}
 
 	@Override
@@ -100,6 +103,8 @@ public class ClienteServiceImpl implements ClienteService {
 			String cepDesformatado = cliente.getCep().replace(".", "").replace("-", "").trim();
 			cliente.setCep(cepDesformatado);
 		}
+
+		enderecoClienteValidator.validarOuFalhar(cliente);
 		
 		googleService.validarCaptchaPreenchido(cliente.getCaptcha());
 	}
@@ -142,6 +147,8 @@ public class ClienteServiceImpl implements ClienteService {
 			String cepDesformatado = cliente.getCep().replace(".", "").replace("-", "").trim();
 			cliente.setCep(cepDesformatado);
 		}
+
+		enderecoClienteValidator.validarOuFalhar(cliente);
 		
 		googleService.validarCaptchaPreenchido(cliente.getCaptcha());		
 	}

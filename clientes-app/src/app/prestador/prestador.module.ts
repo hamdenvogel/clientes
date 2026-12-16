@@ -13,6 +13,7 @@ import { BsDatepickerModule } from "ngx-bootstrap/datepicker";
 import { RatingModule } from 'ngx-bootstrap/rating';
 import { NgMultiSelectDropDownModule } from "ng-multiselect-dropdown";
 import { AlertMessageModule } from "../alert-message/alert-message.module";
+import { SharedModule } from "../shared/shared.module";
 
 @NgModule({
   declarations: [
@@ -32,7 +33,8 @@ import { AlertMessageModule } from "../alert-message/alert-message.module";
     ModalModule.forRoot(),
     RatingModule.forRoot(),
     NgMultiSelectDropDownModule.forRoot(),
-    AlertMessageModule
+    AlertMessageModule,
+    SharedModule
   ], exports: [
     PrestadorFormComponent,
     PrestadorListaComponent

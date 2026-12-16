@@ -1,5 +1,5 @@
-<div class="crud-page crud-page--raised crud-page--compact">
-  <div class="crud-header">
+<div class="crud-page crud-page--raised crud-page--compact destaque-lista-page">
+  <div class="crud-header destaque-lista-header">
     <div class="crud-header__identity">
       <div class="crud-header__brand" aria-label="Clientes Mais+">
         <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
@@ -7,30 +7,64 @@
       </div>
       <div class="crud-header__copy">
         <h4>Destaque do Dia</h4>
-        <h4 class="subheading">Vitrine por data civil (até 3 itens) — diferente do Prato do Dia.</h4>
-        <p class="text-muted">Use para campanhas do dia (ex.: sexta gourmet), sem vínculo com o dia da semana fixo.</p>
+        <h4 class="subheading">Vitrine por data civil — até 3 itens.</h4>
       </div>
     </div>
   </div>
 
-  <div class="crud-card">
+  <div class="crud-card destaque-lista-shell">
     <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
 
-    <div class="d-flex flex-wrap gap-2 mb-3">
-      <button type="button" class="btn btn-success" (click)="novo()">
-        <i class="fa fa-plus" aria-hidden="true"></i> Novo destaque
+    <aside class="destaque-hero" aria-label="Resumo do Destaque do Dia">
+      <div class="destaque-hero__icon" aria-hidden="true">
+        <i class="fas fa-bullhorn"></i>
+      </div>
+      <div class="destaque-hero__copy">
+        <p class="destaque-hero__eyebrow">
+          <i class="fas fa-calendar-day" aria-hidden="true"></i>
+          Vitrine por data · Até 3 itens
+        </p>
+        <h3 class="destaque-hero__title">Destaque do Dia</h3>
+        <p class="destaque-hero__meta">
+          Campanhas do dia (ex.: sexta gourmet) — diferente do Prato do Dia, sem vínculo com o dia da semana fixo.
+        </p>
+      </div>
+      <div class="destaque-hero__actions">
+        <button type="button" class="destaque-cta destaque-cta--primary" (click)="novo()">
+          <i class="fa fa-plus" aria-hidden="true"></i> Novo
+        </button>
+        <a class="destaque-cta destaque-cta--ghost" routerLink="/cardapio">
+          <i class="fa fa-utensils" aria-hidden="true"></i> Cardápio
+        </a>
+      </div>
+    </aside>
+
+    <div class="destaque-toolbar">
+      <button type="button" class="destaque-tool destaque-tool--accent" (click)="novo()">
+        <i class="fa fa-plus" aria-hidden="true"></i>
+        <span>Novo destaque</span>
       </button>
-      <button type="button" class="btn btn-primary" (click)="carregar()">
-        <i class="fa fa-sync-alt" aria-hidden="true"></i> Atualizar
+      <button type="button" class="destaque-tool" (click)="carregar()">
+        <i class="fa fa-sync-alt" aria-hidden="true"></i>
+        <span>Atualizar</span>
       </button>
-      <a class="btn btn-outline-secondary" routerLink="/cardapio">Cardápio</a>
-      <a class="btn btn-outline-secondary" routerLink="/prato-do-dia/lista">Prato do Dia</a>
+      <a class="destaque-tool" routerLink="/cardapio">
+        <i class="fa fa-utensils" aria-hidden="true"></i>
+        <span>Cardápio</span>
+      </a>
+      <a class="destaque-tool" routerLink="/prato-do-dia/lista">
+        <i class="fa fa-star" aria-hidden="true"></i>
+        <span>Prato do Dia</span>
+      </a>
     </div>
 
-    <div *ngIf="loading" class="alert alert-info" role="status">Carregando...</div>
-
-    <div *ngIf="!loading && !destaques.length" class="alert alert-warning">
-      Nenhum destaque cadastrado. Cadastre até 3 por data.
+    <div *ngIf="!loading && !destaques.length" class="destaque-empty">
+      <i class="fas fa-bullhorn" aria-hidden="true"></i>
+      <p>Nenhum destaque cadastrado</p>
+      <small>Cadastre até 3 itens por data para montar a vitrine do dia.</small>
+      <button type="button" class="btn btn-success mt-2" (click)="novo()">
+        <i class="fa fa-plus" aria-hidden="true"></i> Novo destaque
+      </button>
     </div>
 
     <div class="destaque-grid" *ngIf="!loading && destaques.length">

@@ -14,7 +14,8 @@ import { ProdutoService } from '../../produto.service';
 import { EncomendaService } from '../../encomenda.service';
 import { BrindeService } from '../../brinde.service';
 import { Brinde } from '../../brinde/brinde';
-import { Encomenda, EncomendaBrinde, ItemEncomenda, STATUS_ENCOMENDA_OPCOES } from '../encomenda';
+import { EnderecoValidacaoService } from 'src/app/endereco-validacao.service';
+import { Encomenda, EncomendaBrinde, ItemEncomenda, STATUS_ENCOMENDA_OPCOES, TipoDesconto } from '../encomenda';
 
 @Component({
   selector: 'app-encomenda-form',
@@ -46,6 +47,13 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
 
   /** Modal grid de clientes (paginação server-side). */
   modalClienteAberto = false;
+  /** Modal de busca/inserção de brindes (fora do painel do carrinho). */
+  modalBrindeAberto = false;
+  /** Zoom da foto do cliente. */
+  modalFotoZoom = false;
+  fotoZoomSrc: any = null;
+  fotoZoomTitulo = 'Foto do cliente';
+  fotoZoomAlt = 'Foto do cliente';
   campoPesquisaCliente = '';
   clientesGrid: Cliente[] = [];
   carregandoClientesGrid = false;
@@ -74,12 +82,19 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
   carrinhoAberto = false;
   carrinhoAba: 'itens' | 'brindes' = 'itens';
   vitrineAba: 'produtos' | 'brindes' = 'produtos';
+  /** UI do desconto: foco no carrinho ou nos itens. */
+  descontoModo: 'carrinho' | 'itens' = 'carrinho';
+  descontoPainelAberto = false;
   carrinhoDestaque = false;
+  modalEnderecoAberto = false;
+  problemasEndereco: string[] = [];
   private objectUrls: string[] = [];
   private carrinhoDestaqueTimer: any = null;
   /** Detecção manual: dblclick nativo falha em button no Chrome. */
   private ultimoCliqueProdutoId: number = null;
   private ultimoCliqueProdutoEm = 0;
+  private ultimoCliqueBrindeId: number = null;
+  private ultimoCliqueBrindeEm = 0;
 
   constructor(
     private service: EncomendaService,
@@ -88,11 +103,14 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
     private brindeService: BrindeService,
     private sanitizer: DomSanitizer,
     private router: Router,
-    private activatedRoute: ActivatedRoute
+    private activatedRoute: ActivatedRoute,
+    private enderecoValidacao: EnderecoValidacaoService
   ) {
     this.encomenda.status = 'ABERTA';
     this.encomenda.itens = [];
     this.encomenda.brindes = [];
+    this.encomenda.descontoValor = 0;
+    this.encomenda.descontoTipo = 'VALOR';
     this.encomenda.dataRetirada = this.toDatetimeLocal(new Date().toISOString());
   }
 
@@ -106,8 +124,17 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
         this.service.obterPorId(this.id).subscribe({
           next: (res) => {
             this.encomenda = res;
-            this.encomenda.itens = res.itens || [];
+            this.encomenda.itens = (res.itens || []).map(i => ({
+              ...i,
+              descontoValor: Number(i.descontoValor || 0),
+              descontoTipo: (i.descontoTipo === 'PERCENTUAL' ? 'PERCENTUAL' : 'VALOR') as TipoDesconto
+            }));
             this.encomenda.brindes = res.brindes || [];
+            this.encomenda.descontoValor = Number(res.descontoValor || 0);
+            this.encomenda.descontoTipo = res.descontoTipo === 'PERCENTUAL' ? 'PERCENTUAL' : 'VALOR';
+            // Mantém painel fechado ao abrir: libera altura para os itens do carrinho.
+            this.descontoPainelAberto = false;
+            this.descontoModo = this.temDescontoItens() ? 'itens' : 'carrinho';
             this.filtroCliente = res.clienteNome || this.filtroCliente || '';
             if (this.encomenda.dataRetirada) {
               this.encomenda.dataRetirada = this.toDatetimeLocal(this.encomenda.dataRetirada);
@@ -163,12 +190,36 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
     return this.produtos.find(p => +p.id === +this.produtoSelecionadoId) || null;
   }
 
-  get totalCalculado(): number {
+  get subtotalBruto(): number {
     return (this.encomenda.itens || []).reduce((acc, item) => {
-      const preco = Number(item.precoUnitario || 0);
-      const qtd = Number(item.quantidade || 0);
-      return acc + (preco * qtd);
+      return acc + this.subtotalBrutoItem(item);
     }, 0);
+  }
+
+  get totalDescontoItens(): number {
+    return (this.encomenda.itens || []).reduce((acc, item) => {
+      return acc + this.descontoAbsolutoItem(item);
+    }, 0);
+  }
+
+  get subtotalAposItens(): number {
+    return Math.max(0, this.round2(this.subtotalBruto - this.totalDescontoItens));
+  }
+
+  get descontoCarrinhoAbsoluto(): number {
+    return this.calcularDesconto(
+      this.subtotalAposItens,
+      Number(this.encomenda.descontoValor || 0),
+      this.encomenda.descontoTipo || 'VALOR'
+    );
+  }
+
+  get totalEconomia(): number {
+    return this.round2(this.totalDescontoItens + this.descontoCarrinhoAbsoluto);
+  }
+
+  get totalCalculado(): number {
+    return Math.max(0, this.round2(this.subtotalAposItens - this.descontoCarrinhoAbsoluto));
   }
 
   get totalItens(): number {
@@ -254,6 +305,7 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
     this.encomenda.clienteId = cliente.id;
     this.filtroCliente = cliente.nome || '';
     this.clienteSelecionadoCache = cliente;
+    this.carregarFotoCliente(cliente);
     this.modalClienteAberto = false;
   }
 
@@ -261,6 +313,33 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
     this.encomenda.clienteId = null;
     this.filtroCliente = '';
     this.clienteSelecionadoCache = null;
+    this.fecharZoomFoto();
+  }
+
+  abrirZoomFotoCliente(cliente?: Cliente | null, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    const alvo = cliente || this.clienteSelecionado;
+    const foto = alvo?.fotoUrl;
+    if (!foto) {
+      return;
+    }
+    const nome = (alvo?.nome || this.filtroCliente || 'Cliente').trim();
+    this.fotoZoomSrc = foto;
+    this.fotoZoomTitulo = nome;
+    this.fotoZoomAlt = 'Foto de ' + nome;
+    this.modalFotoZoom = true;
+  }
+
+  fecharZoomFoto(): void {
+    this.modalFotoZoom = false;
+    this.fotoZoomSrc = null;
+  }
+
+  inicialCliente(nome: string): string {
+    return ((nome || '?').trim().charAt(0) || '?').toUpperCase();
   }
 
   formatCpf(cpf: string): string {
@@ -295,6 +374,7 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
               return isAsc ? resCmp : -resCmp;
             });
           }
+          this.clientesGrid.forEach(c => this.carregarFotoCliente(c));
           this.carregandoClientesGrid = false;
         },
         error: () => {
@@ -312,8 +392,32 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
       next: (c) => {
         this.clienteSelecionadoCache = c;
         this.filtroCliente = c?.nome || this.filtroCliente || '';
+        this.carregarFotoCliente(c);
       },
       error: () => { /* mantém nome da encomenda */ }
+    });
+  }
+
+  private carregarFotoCliente(cliente: Cliente): void {
+    if (!cliente?.id || cliente.fotoUrl) {
+      return;
+    }
+    this.clientesService.obterFoto(cliente.id).subscribe({
+      next: (blob) => {
+        if (!blob || blob.size === 0) {
+          cliente.fotoUrl = null;
+          return;
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        this.objectUrls.push(objectUrl);
+        cliente.fotoUrl = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
+        if (this.clienteSelecionadoCache && +this.clienteSelecionadoCache.id === +cliente.id) {
+          this.clienteSelecionadoCache.fotoUrl = cliente.fotoUrl;
+        }
+      },
+      error: () => {
+        cliente.fotoUrl = null;
+      }
     });
   }
 
@@ -398,7 +502,9 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
         produtoId: produto.id,
         produtoDescricao: produto.descricao,
         quantidade: Number(quantidade),
-        precoUnitario: Number(produto.preco || 0)
+        precoUnitario: Number(produto.preco || 0),
+        descontoValor: 0,
+        descontoTipo: 'VALOR'
       };
       this.encomenda.itens = [...this.encomenda.itens, item];
     }
@@ -432,8 +538,36 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Abre o modal de brindes (busca/inserção), sem lotar o painel do carrinho. */
+  abrirSeletorBrindes(): void {
+    this.abrirModalBrinde();
+  }
+
+  abrirModalBrinde(): void {
+    this.filtroBrindeCarrinho = '';
+    this.modalBrindeAberto = true;
+    setTimeout(() => {
+      const el = document.getElementById('encCampoPesquisaBrinde');
+      if (el) {
+        (el as HTMLInputElement).focus();
+      }
+    }, 0);
+  }
+
+  fecharModalBrinde(): void {
+    this.modalBrindeAberto = false;
+  }
+
   fecharCarrinho(): void {
     this.carrinhoAberto = false;
+  }
+
+  qtdBrindeNoCarrinho(brindeId: number): number {
+    if (brindeId == null) {
+      return 0;
+    }
+    const item = (this.encomenda.brindes || []).find(i => +i.brindeId === +brindeId);
+    return item ? Number(item.quantidade || 0) : 0;
   }
 
   private pulsarCarrinho(): void {
@@ -449,6 +583,10 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeCarrinho(): void {
+    if (this.modalBrindeAberto) {
+      this.fecharModalBrinde();
+      return;
+    }
     if (this.modalClienteAberto) {
       this.fecharModalCliente();
       return;
@@ -462,10 +600,17 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
     if (!brinde?.id) {
       return;
     }
+    if ((brinde.estoque || 0) < 1) {
+      this.pushAlert('danger', `Sem estoque para "${brinde.nome}".`);
+      return;
+    }
     this.brindeSelecionadoId = +brinde.id;
     this.qtdBrindeNova = 1;
+    const antes = this.totalBrindes;
     this.adicionarBrinde();
-    this.carrinhoAba = 'itens';
+    if (this.totalBrindes > antes) {
+      this.pulsarCarrinho();
+    }
   }
 
   selecionarBrinde(brinde: Brinde): void {
@@ -476,8 +621,21 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
       this.pushAlert('danger', `Sem estoque para "${brinde.nome}".`);
       return;
     }
+    const agora = Date.now();
+    const mesmo = this.ultimoCliqueBrindeId != null
+      && +this.ultimoCliqueBrindeId === +brinde.id;
+    const duplo = mesmo && (agora - this.ultimoCliqueBrindeEm) < 400;
+    this.ultimoCliqueBrindeId = +brinde.id;
+    this.ultimoCliqueBrindeEm = agora;
     this.brindeSelecionadoId = +brinde.id;
     this.qtdBrindeNova = 1;
+    if (duplo) {
+      this.adicionarBrindeDoCarrinho(brinde);
+      this.carrinhoAba = 'itens';
+      this.abrirCarrinho('itens');
+      this.ultimoCliqueBrindeId = null;
+      this.ultimoCliqueBrindeEm = 0;
+    }
   }
 
   limparSelecaoBrinde(): void {
@@ -585,8 +743,53 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.validarEnderecoCliente(+this.encomenda.clienteId, () => this.persistirEncomenda());
+  }
+
+  fecharModalEndereco(): void {
+    this.modalEnderecoAberto = false;
+  }
+
+  irCorrigirCliente(clienteId: number): void {
+    this.modalEnderecoAberto = false;
+    if (clienteId) {
+      this.router.navigate(['/clientes/form', clienteId]);
+    }
+  }
+
+  private validarEnderecoCliente(clienteId: number, onOk: () => void): void {
+    const aplicar = (cliente: Cliente) => {
+      this.clienteSelecionadoCache = cliente;
+      this.enderecoValidacao.validarParaEntrega(cliente).subscribe(resultado => {
+        if (!resultado.valido) {
+          this.problemasEndereco = resultado.problemas || [];
+          this.modalEnderecoAberto = true;
+          return;
+        }
+        onOk();
+      });
+    };
+
+    if (this.clienteSelecionadoCache && +this.clienteSelecionadoCache.id === +clienteId) {
+      aplicar(this.clienteSelecionadoCache);
+      return;
+    }
+    this.clientesService.getClienteById(clienteId).subscribe({
+      next: (c) => aplicar(c),
+      error: () => this.pushAlert('danger', 'Não foi possível carregar o cliente para validar o endereço.')
+    });
+  }
+
+  private persistirEncomenda(): void {
     const payload: Encomenda = {
       ...this.encomenda,
+      descontoValor: Number(this.encomenda.descontoValor || 0),
+      descontoTipo: this.encomenda.descontoTipo === 'PERCENTUAL' ? 'PERCENTUAL' : 'VALOR',
+      itens: (this.encomenda.itens || []).map(i => ({
+        ...i,
+        descontoValor: Number(i.descontoValor || 0),
+        descontoTipo: i.descontoTipo === 'PERCENTUAL' ? 'PERCENTUAL' : 'VALOR'
+      })),
       brindes: this.encomenda.brindes || [],
       dataRetirada: this.encomenda.dataRetirada
         ? new Date(this.encomenda.dataRetirada).toISOString()
@@ -618,6 +821,114 @@ export class EncomendaFormComponent implements OnInit, OnDestroy {
 
   voltar(): void {
     this.router.navigate(['/encomenda/lista']);
+  }
+
+  togglePainelDesconto(): void {
+    this.descontoPainelAberto = !this.descontoPainelAberto;
+  }
+
+  setDescontoModo(modo: 'carrinho' | 'itens'): void {
+    this.descontoModo = modo;
+    this.descontoPainelAberto = true;
+  }
+
+  setDescontoTipoCarrinho(tipo: TipoDesconto): void {
+    this.encomenda.descontoTipo = tipo;
+    if (tipo === 'PERCENTUAL' && Number(this.encomenda.descontoValor || 0) > 100) {
+      this.encomenda.descontoValor = 100;
+    }
+  }
+
+  setDescontoTipoItem(item: ItemEncomenda, tipo: TipoDesconto): void {
+    if (!item) {
+      return;
+    }
+    item.descontoTipo = tipo;
+    if (tipo === 'PERCENTUAL' && Number(item.descontoValor || 0) > 100) {
+      item.descontoValor = 100;
+    }
+  }
+
+  onDescontoCarrinhoChange(raw: any): void {
+    let v = Number(raw);
+    if (!Number.isFinite(v) || v < 0) {
+      v = 0;
+    }
+    if ((this.encomenda.descontoTipo || 'VALOR') === 'PERCENTUAL' && v > 100) {
+      v = 100;
+    }
+    this.encomenda.descontoValor = v;
+  }
+
+  onDescontoItemChange(item: ItemEncomenda, raw: any): void {
+    if (!item) {
+      return;
+    }
+    let v = Number(raw);
+    if (!Number.isFinite(v) || v < 0) {
+      v = 0;
+    }
+    if ((item.descontoTipo || 'VALOR') === 'PERCENTUAL' && v > 100) {
+      v = 100;
+    }
+    item.descontoValor = v;
+  }
+
+  limparDescontos(): void {
+    this.encomenda.descontoValor = 0;
+    this.encomenda.descontoTipo = 'VALOR';
+    (this.encomenda.itens || []).forEach(i => {
+      i.descontoValor = 0;
+      i.descontoTipo = 'VALOR';
+    });
+  }
+
+  subtotalBrutoItem(item: ItemEncomenda): number {
+    if (!item) {
+      return 0;
+    }
+    return this.round2(Number(item.precoUnitario || 0) * Number(item.quantidade || 0));
+  }
+
+  descontoAbsolutoItem(item: ItemEncomenda): number {
+    return this.calcularDesconto(
+      this.subtotalBrutoItem(item),
+      Number(item?.descontoValor || 0),
+      item?.descontoTipo || 'VALOR'
+    );
+  }
+
+  subtotalLiquidoItem(item: ItemEncomenda): number {
+    return Math.max(0, this.round2(this.subtotalBrutoItem(item) - this.descontoAbsolutoItem(item)));
+  }
+
+  temDescontoItem(item: ItemEncomenda): boolean {
+    return this.descontoAbsolutoItem(item) > 0;
+  }
+
+  temDescontoItens(): boolean {
+    return this.totalDescontoItens > 0;
+  }
+
+  temAlgumDesconto(): boolean {
+    return this.totalEconomia > 0;
+  }
+
+  private calcularDesconto(base: number, valor: number, tipo: TipoDesconto | string): number {
+    const b = Number(base || 0);
+    const v = Math.max(0, Number(valor || 0));
+    if (b <= 0 || v <= 0) {
+      return 0;
+    }
+    let desc = tipo === 'PERCENTUAL' ? (b * v) / 100 : v;
+    if (desc > b) {
+      desc = b;
+    }
+    return this.round2(desc);
+  }
+
+  private round2(n: number): number {
+    return Math.round((Number(n) || 0) * 100) / 100;
   }
 
   formatPreco(value: number): string {

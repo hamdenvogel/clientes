@@ -72,6 +72,7 @@ class CepServiceImplTest {
         ReflectionTestUtils.setField(service, "viaCepFormat", "https://viacep.com.br/ws/{cep}/json/");
         ReflectionTestUtils.setField(service, "restTemplate", restTemplate);
 
+        // Sem localidade/UF o ViaCEP é tratado como CEP inválido / não encontrado.
         Endereco endereco = new Endereco();
         endereco.setCep(null);
         endereco.setBairro(null);
@@ -79,10 +80,9 @@ class CepServiceImplTest {
         doNothing().when(validadorService).validarCep(anyString());
         when(restTemplate.getForObject(anyString(), eq(Endereco.class), anyMap())).thenReturn(endereco);
 
-        EnderecoDTO result = service.pesquisarCep("12345678");
-        assertNotNull(result);
-        assertEquals("", result.getCep());
-        assertEquals("", result.getBairro());
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.pesquisarCep("12345678"));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
     }
 
     @Test

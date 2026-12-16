@@ -49,4 +49,12 @@ public class ItemEncomenda {
 	@Column(name = "preco_unitario", nullable = false, precision = 12, scale = 2)
 	@NotNull
 	private BigDecimal precoUnitario;
+
+	/** Desconto opcional deste item. */
+	@Column(name = "desconto_valor", nullable = false, precision = 12, scale = 2)
+	private BigDecimal descontoValor = BigDecimal.ZERO;
+
+	/** VALOR (R$) ou PERCENTUAL (%). */
+	@Column(name = "desconto_tipo", length = 12, nullable = false)
+	private String descontoTipo = "VALOR";
 }

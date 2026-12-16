@@ -1,0 +1,368 @@
+<div class="crud-page crud-page--raised crud-page--compact rel-page">
+  <div class="crud-header rel-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Relatórios estatísticos</h4>
+        <h4 class="subheading">Clientes, produtos e faturamento da padaria por período.</h4>
+      </div>
+    </div>
+  </div>
+
+  <section class="rel-toolbar" aria-label="Filtros do relatório">
+    <nav class="rel-tabs" role="tablist" aria-label="Tipo de relatório">
+      <button type="button" role="tab"
+        [class.is-active]="aba === 'clientes'"
+        [attr.aria-selected]="aba === 'clientes'"
+        (click)="selecionarAba('clientes')">
+        <i class="fas fa-users" aria-hidden="true"></i>
+        Clientes que compraram
+      </button>
+      <button type="button" role="tab"
+        [class.is-active]="aba === 'produtos'"
+        [attr.aria-selected]="aba === 'produtos'"
+        (click)="selecionarAba('produtos')">
+        <i class="fas fa-bread-slice" aria-hidden="true"></i>
+        Produtos mais vendidos
+      </button>
+    </nav>
+
+    <div class="rel-filters">
+      <label class="rel-field">
+        <span>De</span>
+        <input type="date" class="form-control" [(ngModel)]="inicio" name="relInicio" />
+      </label>
+      <label class="rel-field">
+        <span>Até</span>
+        <input type="date" class="form-control" [(ngModel)]="fim" name="relFim" />
+      </label>
+      <div class="rel-presets" role="group" aria-label="Atalhos de período">
+        <button type="button" class="rel-chip" (click)="aplicarPreset('7'); carregar()">7 dias</button>
+        <button type="button" class="rel-chip" (click)="aplicarPreset('30'); carregar()">30 dias</button>
+        <button type="button" class="rel-chip" (click)="aplicarPreset('mes'); carregar()">Mês</button>
+        <button type="button" class="rel-chip" (click)="aplicarPreset('ano'); carregar()">Ano</button>
+      </div>
+      <div class="rel-actions">
+        <button type="button" class="btn btn-primary" (click)="carregar()" [disabled]="loading">
+          <i class="fas fa-sync-alt" [class.fa-spin]="loading" aria-hidden="true"></i>
+          Atualizar
+        </button>
+        <button type="button" class="btn btn-outline-success"
+          (click)="exportarCsv()"
+          [disabled]="loading || (aba === 'clientes' ? !clientesOrdenados.length : !produtosOrdenados.length)">
+          <i class="fas fa-file-csv" aria-hidden="true"></i>
+          Exportar CSV
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="rel-alert" *ngIf="erro" role="alert">
+    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+    {{ erro }}
+  </div>
+
+  <!-- ===== CLIENTES ===== -->
+  <ng-container *ngIf="!loading && aba === 'clientes' && clientesResp">
+    <section class="rel-kpis" aria-label="Indicadores de clientes">
+      <article class="rel-kpi rel-kpi--blue">
+        <span class="rel-kpi__icon"><i class="fas fa-user-check" aria-hidden="true"></i></span>
+        <div>
+          <small>Clientes únicos</small>
+          <strong>{{ clientesResp.kpis?.clientesUnicos || 0 }}</strong>
+        </div>
+      </article>
+      <article class="rel-kpi rel-kpi--teal">
+        <span class="rel-kpi__icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+        <div>
+          <small>Pedidos</small>
+          <strong>{{ clientesResp.kpis?.pedidos || 0 }}</strong>
+        </div>
+      </article>
+      <article class="rel-kpi rel-kpi--amber">
+        <span class="rel-kpi__icon"><i class="fas fa-coins" aria-hidden="true"></i></span>
+        <div>
+          <small>Faturamento</small>
+          <strong>{{ formatPreco(clientesResp.kpis?.faturamento) }}</strong>
+        </div>
+      </article>
+      <article class="rel-kpi rel-kpi--violet">
+        <span class="rel-kpi__icon"><i class="fas fa-receipt" aria-hidden="true"></i></span>
+        <div>
+          <small>Ticket médio</small>
+          <strong>{{ formatPreco(clientesResp.kpis?.ticketMedio) }}</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="rel-grid">
+      <article class="rel-panel rel-panel--wide">
+        <div class="rel-panel__accent rel-panel__accent--blue"></div>
+        <header class="rel-panel__head">
+          <div>
+            <h2>Evolução no período</h2>
+            <p>Faturamento e quantidade de pedidos.</p>
+          </div>
+          <span class="rel-badge rel-badge--blue"><i class="fas fa-chart-line"></i> Série</span>
+        </header>
+        <div class="rel-chart rel-chart--lg" *ngIf="lineChartLabels.length; else semSerieCli">
+          <canvas baseChart
+            [datasets]="lineChartData"
+            [labels]="lineChartLabels"
+            [options]="lineChartOptions"
+            [colors]="lineChartColors"
+            [legend]="lineChartLegend"
+            [chartType]="lineChartType">
+          </canvas>
+        </div>
+        <ng-template #semSerieCli>
+          <div class="rel-empty">Sem pedidos neste intervalo.</div>
+        </ng-template>
+      </article>
+
+      <article class="rel-panel">
+        <div class="rel-panel__accent rel-panel__accent--amber"></div>
+        <header class="rel-panel__head">
+          <div>
+            <h2>Top clientes</h2>
+            <p>Maior gasto no período.</p>
+          </div>
+          <span class="rel-badge rel-badge--amber"><i class="fas fa-trophy"></i> Ranking</span>
+        </header>
+        <div class="rel-chart rel-chart--md" *ngIf="barChartLabels.length; else semBarCli">
+          <canvas baseChart
+            [datasets]="barChartData"
+            [labels]="barChartLabels"
+            [options]="barChartOptions"
+            [colors]="barChartColors"
+            [legend]="barChartLegend"
+            [chartType]="barChartType">
+          </canvas>
+        </div>
+        <ng-template #semBarCli>
+          <div class="rel-empty">Sem dados para o ranking.</div>
+        </ng-template>
+      </article>
+    </section>
+
+    <section class="rel-table-card">
+      <header class="rel-table-card__head">
+        <div>
+          <h2>Clientes que compraram</h2>
+          <p>{{ clientesOrdenados.length }} registro(s) · {{ inicio }} → {{ fim }}</p>
+        </div>
+      </header>
+      <div class="rel-table-wrap">
+        <table class="rel-table" aria-label="Clientes que compraram no período">
+          <thead>
+            <tr>
+              <th scope="col" role="button" tabindex="0" (click)="sortClientes('clienteNome')" (keydown.enter)="sortClientes('clienteNome')">
+                Cliente <span>{{ arrowClientes('clienteNome') }}</span>
+              </th>
+              <th scope="col" role="button" tabindex="0" (click)="sortClientes('clienteCpf')" (keydown.enter)="sortClientes('clienteCpf')">
+                CPF <span>{{ arrowClientes('clienteCpf') }}</span>
+              </th>
+              <th scope="col" class="is-num" role="button" tabindex="0" (click)="sortClientes('qtdPedidos')" (keydown.enter)="sortClientes('qtdPedidos')">
+                Pedidos <span>{{ arrowClientes('qtdPedidos') }}</span>
+              </th>
+              <th scope="col" class="is-num" role="button" tabindex="0" (click)="sortClientes('totalGasto')" (keydown.enter)="sortClientes('totalGasto')">
+                Total gasto <span>{{ arrowClientes('totalGasto') }}</span>
+              </th>
+              <th scope="col" role="button" tabindex="0" (click)="sortClientes('ultimaCompra')" (keydown.enter)="sortClientes('ultimaCompra')">
+                Última compra <span>{{ arrowClientes('ultimaCompra') }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of clientesOrdenados | paginate: {
+              id: 'relClientes',
+              itemsPerPage: pageSize,
+              currentPage: pageClientes
+            }">
+              <td>
+                <div class="rel-who">
+                  <span class="rel-avatar" aria-hidden="true">{{ (item.clienteNome || '?').charAt(0) }}</span>
+                  <div>
+                    <strong>{{ item.clienteNome || ('#' + item.clienteId) }}</strong>
+                    <small>#{{ item.clienteId }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>{{ formatCpf(item.clienteCpf) }}</td>
+              <td class="is-num"><strong>{{ item.qtdPedidos }}</strong></td>
+              <td class="is-num rel-money">{{ formatPreco(item.totalGasto) }}</td>
+              <td>{{ formatData(item.ultimaCompra) }}</td>
+            </tr>
+            <tr *ngIf="!clientesOrdenados.length">
+              <td colspan="5" class="rel-empty-row">Nenhum cliente comprou neste período.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rel-pagination" *ngIf="clientesOrdenados.length">
+        <span>{{ clientesOrdenados.length }} clientes · {{ pageSize }} por página</span>
+        <pagination-controls
+          id="relClientes"
+          (pageChange)="pageClientes = $event"
+          previousLabel="Anterior"
+          nextLabel="Próximo">
+        </pagination-controls>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- ===== PRODUTOS ===== -->
+  <ng-container *ngIf="!loading && aba === 'produtos' && produtosResp">
+    <section class="rel-kpis" aria-label="Indicadores de produtos">
+      <article class="rel-kpi rel-kpi--blue">
+        <span class="rel-kpi__icon"><i class="fas fa-box-open" aria-hidden="true"></i></span>
+        <div>
+          <small>Produtos distintos</small>
+          <strong>{{ produtosResp.kpis?.produtosDistintos || 0 }}</strong>
+        </div>
+      </article>
+      <article class="rel-kpi rel-kpi--teal">
+        <span class="rel-kpi__icon"><i class="fas fa-cubes" aria-hidden="true"></i></span>
+        <div>
+          <small>Unidades vendidas</small>
+          <strong>{{ produtosResp.kpis?.unidadesVendidas || 0 }}</strong>
+        </div>
+      </article>
+      <article class="rel-kpi rel-kpi--amber">
+        <span class="rel-kpi__icon"><i class="fas fa-coins" aria-hidden="true"></i></span>
+        <div>
+          <small>Faturamento bruto</small>
+          <strong>{{ formatPreco(produtosResp.kpis?.faturamento) }}</strong>
+        </div>
+      </article>
+      <article class="rel-kpi rel-kpi--violet">
+        <span class="rel-kpi__icon"><i class="fas fa-tag" aria-hidden="true"></i></span>
+        <div>
+          <small>Média / unidade</small>
+          <strong>{{ formatPreco(produtosResp.kpis?.ticketMedio) }}</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="rel-grid">
+      <article class="rel-panel rel-panel--wide">
+        <div class="rel-panel__accent rel-panel__accent--green"></div>
+        <header class="rel-panel__head">
+          <div>
+            <h2>Evolução no período</h2>
+            <p>Faturamento e pedidos ao longo do tempo.</p>
+          </div>
+          <span class="rel-badge rel-badge--green"><i class="fas fa-chart-line"></i> Série</span>
+        </header>
+        <div class="rel-chart rel-chart--lg" *ngIf="lineChartLabels.length; else semSerieProd">
+          <canvas baseChart
+            [datasets]="lineChartData"
+            [labels]="lineChartLabels"
+            [options]="lineChartOptions"
+            [colors]="lineChartColors"
+            [legend]="lineChartLegend"
+            [chartType]="lineChartType">
+          </canvas>
+        </div>
+        <ng-template #semSerieProd>
+          <div class="rel-empty">Sem vendas neste intervalo.</div>
+        </ng-template>
+      </article>
+
+      <article class="rel-panel">
+        <div class="rel-panel__accent rel-panel__accent--violet"></div>
+        <header class="rel-panel__head">
+          <div>
+            <h2>Mais vendidos</h2>
+            <p>Ranking por unidades.</p>
+          </div>
+          <span class="rel-badge rel-badge--violet"><i class="fas fa-fire"></i> Top</span>
+        </header>
+        <div class="rel-chart rel-chart--md" *ngIf="barChartLabels.length; else semBarProd">
+          <canvas baseChart
+            [datasets]="barChartData"
+            [labels]="barChartLabels"
+            [options]="barChartOptions"
+            [colors]="barChartColors"
+            [legend]="barChartLegend"
+            [chartType]="barChartType">
+          </canvas>
+        </div>
+        <ng-template #semBarProd>
+          <div class="rel-empty">Sem dados para o ranking.</div>
+        </ng-template>
+      </article>
+    </section>
+
+    <section class="rel-table-card">
+      <header class="rel-table-card__head">
+        <div>
+          <h2>Produtos mais vendidos</h2>
+          <p>{{ produtosOrdenados.length }} registro(s) · {{ inicio }} → {{ fim }}</p>
+        </div>
+      </header>
+      <div class="rel-table-wrap">
+        <table class="rel-table" aria-label="Produtos mais vendidos no período">
+          <thead>
+            <tr>
+              <th scope="col" class="is-rank">#</th>
+              <th scope="col" role="button" tabindex="0" (click)="sortProdutos('produtoDescricao')" (keydown.enter)="sortProdutos('produtoDescricao')">
+                Produto <span>{{ arrowProdutos('produtoDescricao') }}</span>
+              </th>
+              <th scope="col" role="button" tabindex="0" (click)="sortProdutos('categoria')" (keydown.enter)="sortProdutos('categoria')">
+                Categoria <span>{{ arrowProdutos('categoria') }}</span>
+              </th>
+              <th scope="col" class="is-num" role="button" tabindex="0" (click)="sortProdutos('unidadesVendidas')" (keydown.enter)="sortProdutos('unidadesVendidas')">
+                Unidades <span>{{ arrowProdutos('unidadesVendidas') }}</span>
+              </th>
+              <th scope="col" class="is-num" role="button" tabindex="0" (click)="sortProdutos('faturamentoBruto')" (keydown.enter)="sortProdutos('faturamentoBruto')">
+                Faturamento <span>{{ arrowProdutos('faturamentoBruto') }}</span>
+              </th>
+              <th scope="col" class="is-num" role="button" tabindex="0" (click)="sortProdutos('qtdPedidos')" (keydown.enter)="sortProdutos('qtdPedidos')">
+                Pedidos <span>{{ arrowProdutos('qtdPedidos') }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of produtosOrdenados | paginate: {
+              id: 'relProdutos',
+              itemsPerPage: pageSize,
+              currentPage: pageProdutos
+            }; let i = index">
+              <td class="is-rank">
+                <span class="rel-rank" [class.is-top]="((pageProdutos - 1) * pageSize + i) < 3">
+                  {{ (pageProdutos - 1) * pageSize + i + 1 }}
+                </span>
+              </td>
+              <td>
+                <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
+                <small class="rel-muted">#{{ item.produtoId }}</small>
+              </td>
+              <td>
+                <span class="rel-cat">{{ item.categoria || 'Outros' }}</span>
+              </td>
+              <td class="is-num"><strong>{{ item.unidadesVendidas }}</strong></td>
+              <td class="is-num rel-money">{{ formatPreco(item.faturamentoBruto) }}</td>
+              <td class="is-num">{{ item.qtdPedidos }}</td>
+            </tr>
+            <tr *ngIf="!produtosOrdenados.length">
+              <td colspan="6" class="rel-empty-row">Nenhum produto vendido neste período.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rel-pagination" *ngIf="produtosOrdenados.length">
+        <span>{{ produtosOrdenados.length }} produtos · {{ pageSize }} por página</span>
+        <pagination-controls
+          id="relProdutos"
+          (pageChange)="pageProdutos = $event"
+          previousLabel="Anterior"
+          nextLabel="Próximo">
+        </pagination-controls>
+      </div>
+    </section>
+  </ng-container>
+</div>

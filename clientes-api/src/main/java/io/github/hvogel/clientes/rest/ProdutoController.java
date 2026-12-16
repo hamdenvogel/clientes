@@ -40,6 +40,7 @@ import io.github.hvogel.clientes.rest.dto.PadariaEnriquecerResultadoDTO;
 import io.github.hvogel.clientes.rest.dto.ProdutoDTO;
 import io.github.hvogel.clientes.rest.dto.ProdutoImagemDTO;
 import io.github.hvogel.clientes.rest.dto.TotalProdutosDTO;
+import io.github.hvogel.clientes.service.NatalinosCardapioService;
 import io.github.hvogel.clientes.service.PadariaCardapioService;
 import io.github.hvogel.clientes.service.ProdutoImagemService;
 import io.github.hvogel.clientes.service.ProdutoService;
@@ -58,14 +59,17 @@ public class ProdutoController {
 	private final TotalProdutosService totalProdutosService;
 	private final ProdutoImagemService produtoImagemService;
 	private final PadariaCardapioService padariaCardapioService;
+	private final NatalinosCardapioService natalinosCardapioService;
 
 	public ProdutoController(ProdutoService produtoService, TotalProdutosService totalProdutosService,
-			ProdutoImagemService produtoImagemService, PadariaCardapioService padariaCardapioService) {
+			ProdutoImagemService produtoImagemService, PadariaCardapioService padariaCardapioService,
+			NatalinosCardapioService natalinosCardapioService) {
 		super();
 		this.produtoService = produtoService;
 		this.totalProdutosService = totalProdutosService;
 		this.produtoImagemService = produtoImagemService;
 		this.padariaCardapioService = padariaCardapioService;
+		this.natalinosCardapioService = natalinosCardapioService;
 	}
 
 	@PostMapping
@@ -101,6 +105,9 @@ public class ProdutoController {
 			produto.setCategoria(dto.getCategoria());
 			produto.setTamanho(dto.getTamanho());
 			produto.setSabor(dto.getSabor());
+			produto.setCodigoReferencia(dto.getCodigoReferencia());
+			produto.setDetalhes(dto.getDetalhes());
+			produto.setServePessoas(dto.getServePessoas());
 			produto.setPreco(dto.getPreco());
 			produto.setEstoque(dto.getEstoque());
 			produto.setLancamento(Boolean.TRUE.equals(dto.getLancamento()));
@@ -167,6 +174,21 @@ public class ProdutoController {
 			@RequestParam(value = "atualizarImagens", defaultValue = "false") boolean atualizarImagens) {
 		try {
 			return padariaCardapioService.enriquecer(quantidade == null ? 10 : quantidade, atualizarImagens);
+		} catch (RegraNegocioException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+		}
+	}
+
+	/**
+	 * Insere itens faltantes do catálogo natalino (carnes, doces, kits, etc.).
+	 */
+	@PostMapping("enriquecer-natalinos")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	public PadariaEnriquecerResultadoDTO enriquecerNatalinos(
+			@RequestParam(value = "quantidade", defaultValue = "50") Integer quantidade,
+			@RequestParam(value = "atualizarImagens", defaultValue = "true") boolean atualizarImagens) {
+		try {
+			return natalinosCardapioService.enriquecer(quantidade == null ? 50 : quantidade, atualizarImagens);
 		} catch (RegraNegocioException e) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
 		}
@@ -240,9 +262,10 @@ public class ProdutoController {
 	@GetMapping("{id}/imagens/principal")
 	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
 	public ResponseEntity<byte[]> obterImagemPrincipal(@PathVariable Integer id) {
-		ProdutoImagem imagem = produtoImagemService.obterPrincipal(id)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imagem nao encontrada."));
-		return toImageResponse(imagem);
+		// 204 quando não há foto — evita 404 ruidoso no console do balcão/cardápio
+		return produtoImagemService.obterPrincipal(id)
+				.map(this::toImageResponse)
+				.orElseGet(() -> ResponseEntity.noContent().build());
 	}
 
 	@GetMapping("{id}/imagens/{imagemId}")
@@ -288,6 +311,9 @@ public class ProdutoController {
 		produto.setCategoria(dto.getCategoria());
 		produto.setTamanho(dto.getTamanho());
 		produto.setSabor(dto.getSabor());
+		produto.setCodigoReferencia(dto.getCodigoReferencia());
+		produto.setDetalhes(dto.getDetalhes());
+		produto.setServePessoas(dto.getServePessoas());
 		produto.setPreco(dto.getPreco());
 		produto.setEstoque(dto.getEstoque() != null ? dto.getEstoque() : 0);
 		produto.setLancamento(Boolean.TRUE.equals(dto.getLancamento()));

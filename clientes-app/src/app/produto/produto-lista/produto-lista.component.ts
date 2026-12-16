@@ -33,7 +33,9 @@ export class ProdutoListaComponent implements OnInit, OnDestroy {
   /** Ordenação da listagem/galeria (client-side após a pesquisa). */
   ordenacaoAtual: string = "descricao";
   readonly categoriasFiltro = [
-    'Pães', 'Salgados', 'Bolos', 'Doces', 'Bebidas', 'Folhados', 'Pizzas', 'Lanches'
+    'Pães', 'Salgados', 'Bolos', 'Doces', 'Bebidas', 'Folhados', 'Pizzas', 'Lanches',
+    'Carnes Natalinas', 'Acompanhamentos Natalinos', 'Doces Natalinos',
+    'Salgados Natalinos', 'Kits Natalinos'
   ];
   readonly tamanhosFiltro = ['UN', 'PCT', 'FATIA'];
   readonly opcoesOrdenacao = [

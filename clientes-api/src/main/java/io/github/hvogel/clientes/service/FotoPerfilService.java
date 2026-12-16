@@ -12,6 +12,8 @@ public interface FotoPerfilService {
 
     FotoPerfil salvarFoto(String ownerType, Integer ownerId, MultipartFile file) throws IOException;
 
+    FotoPerfil salvarFotoBytes(String ownerType, Integer ownerId, String fileName, String mimeType, byte[] data);
+
     Optional<FotoPerfil> obterFotoAtiva(String ownerType, Integer ownerId);
 
     List<FotoPerfil> listarFotos(String ownerType, Integer ownerId);

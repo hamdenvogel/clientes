@@ -43,8 +43,11 @@ public class CepServiceImpl implements CepService {
 		Endereco endereco = restTemplate.getForObject(viaCepFormat, Endereco.class,
 				params);
 
-		if (endereco == null) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Endereço não encontrado para o CEP informado.");
+		if (endereco == null || Boolean.TRUE.equals(endereco.getErro())
+				|| Optional.ofNullable(endereco.getLocalidade()).orElse("").isBlank()
+				|| Optional.ofNullable(endereco.getUf()).orElse("").isBlank()) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+					"CEP inválido ou não encontrado na base dos Correios (ViaCEP).");
 		}
 
 		EnderecoDTO enderecoDTO = new EnderecoDTO();
@@ -52,8 +55,8 @@ public class CepServiceImpl implements CepService {
 		String bairro = Optional.ofNullable(endereco.getBairro()).orElse("");
 		enderecoDTO.setBairro(bairro);
 
-	String cepValue = Optional.ofNullable(endereco.getCep()).orElse("");
-	enderecoDTO.setCep(cepValue);
+		String cepValue = Optional.ofNullable(endereco.getCep()).orElse("");
+		enderecoDTO.setCep(cepValue);
 
 		String localidade = Optional.ofNullable(endereco.getLocalidade()).orElse("");
 		enderecoDTO.setLocalidade(localidade);

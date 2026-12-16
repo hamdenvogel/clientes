@@ -56,6 +56,14 @@ public class Encomenda {
 	@Column(name = "total", nullable = false, precision = 12, scale = 2)
 	private BigDecimal total = BigDecimal.ZERO;
 
+	/** Desconto opcional sobre o carrinho (após descontos por item). */
+	@Column(name = "desconto_valor", nullable = false, precision = 12, scale = 2)
+	private BigDecimal descontoValor = BigDecimal.ZERO;
+
+	/** VALOR (R$) ou PERCENTUAL (%). */
+	@Column(name = "desconto_tipo", length = 12, nullable = false)
+	private String descontoTipo = "VALOR";
+
 	@OneToMany(mappedBy = "encomenda", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
 	private List<ItemEncomenda> itens = new ArrayList<>();
 
@@ -72,6 +80,12 @@ public class Encomenda {
 		}
 		if (total == null) {
 			total = BigDecimal.ZERO;
+		}
+		if (descontoValor == null) {
+			descontoValor = BigDecimal.ZERO;
+		}
+		if (descontoTipo == null || descontoTipo.trim().isEmpty()) {
+			descontoTipo = "VALOR";
 		}
 	}
 }

@@ -19,12 +19,17 @@ export const STATUS_ENCOMENDA_OPCOES: { value: StatusEncomenda; label: string }[
   { value: 'CANCELADA', label: 'Cancelada' }
 ];
 
+export type TipoDesconto = 'VALOR' | 'PERCENTUAL';
+
 export class ItemEncomenda {
   id?: number;
   produtoId: number;
   produtoDescricao?: string;
   quantidade: number;
   precoUnitario?: number;
+  /** Desconto opcional do item (R$ ou %). */
+  descontoValor?: number;
+  descontoTipo?: TipoDesconto;
   subtotal?: number;
 }
 
@@ -45,6 +50,9 @@ export class Encomenda {
   status: StatusEncomenda;
   observacao?: string;
   total?: number;
+  /** Desconto opcional do carrinho (R$ ou %). */
+  descontoValor?: number;
+  descontoTipo?: TipoDesconto;
   itens: ItemEncomenda[] = [];
   brindes: EncomendaBrinde[] = [];
   infoResponseDTO?: InfoResponse;

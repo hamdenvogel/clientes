@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { AlertMessageModule } from '../alert-message/alert-message.module';
+import { SharedModule } from '../shared/shared.module';
+import { EncomendaAjusteRapidoComponent } from './encomenda-ajuste-rapido/encomenda-ajuste-rapido.component';
 import { EncomendaFormComponent } from './encomenda-form/encomenda-form.component';
 import { EncomendaListaComponent } from './encomenda-lista/encomenda-lista.component';
 import { EntregaMapaComponent } from './entrega-mapa/entrega-mapa.component';
@@ -13,6 +15,7 @@ import { EncomendaRoutingModule } from './encomenda-routing.module';
   declarations: [
     EncomendaListaComponent,
     EncomendaFormComponent,
+    EncomendaAjusteRapidoComponent,
     EntregaMapaComponent
   ],
   imports: [
@@ -21,7 +24,8 @@ import { EncomendaRoutingModule } from './encomenda-routing.module';
     RouterModule,
     NgxPaginationModule,
     EncomendaRoutingModule,
-    AlertMessageModule
+    AlertMessageModule,
+    SharedModule
   ],
   exports: [
     EncomendaListaComponent,

@@ -12,6 +12,7 @@ import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { AlertMessageModule } from "../alert-message/alert-message.module";
+import { SharedModule } from "../shared/shared.module";
 
 @NgModule({
   declarations: [
@@ -29,7 +30,8 @@ import { AlertMessageModule } from "../alert-message/alert-message.module";
     RecaptchaFormsModule,
     NgxPaginationModule,
     ModalModule.forRoot(),
-    AlertMessageModule
+    AlertMessageModule,
+    SharedModule
   ], exports : [
     ServicoPrestadoFormComponent,
     ServicoPrestadoListaComponent

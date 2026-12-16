@@ -1,3 +1,14 @@
 <a class="skip-link" href="#main-content">Pular para o conteudo principal</a>
 <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">Aplicacao carregada.</div>
+
+<app-ui-loading
+  *ngIf="loading$ | async"
+  [overlay]="true"
+  theme="brand"
+  [full]="true"
+  [skeleton]="false"
+  [title]="'Carregando…'"
+  hint="Só um instante enquanto buscamos os dados.">
+</app-ui-loading>
+
 <router-outlet></router-outlet>

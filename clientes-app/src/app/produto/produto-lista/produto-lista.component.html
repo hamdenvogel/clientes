@@ -154,9 +154,7 @@
       </div>
     </div>
 
-    <div *ngIf="loading" class="alert alert-info" role="status">Carregando dados...</div>
-
-    <div class="produto-lista-heading">
+    <div class="produto-lista-heading" *ngIf="!loading">
       <h5 class="mb-0">Produtos da padaria</h5>
       <span class="produto-lista-heading__count" *ngIf="!loading">
         {{ collectionCustomPagination.data?.length || 0 }} item(ns)
@@ -164,7 +162,7 @@
     </div>
 
     <!-- ==================== MODO LISTA ==================== -->
-    <div class="crud-table" *ngIf="modoVisualizacao === 'lista'">
+    <div class="crud-table" *ngIf="!loading && modoVisualizacao === 'lista'">
       <div class="table-responsive">
         <table id="tbl_produtos" class="table table-hover table-striped produto-table--centered" aria-label="Tabela de produtos">
           <thead>
@@ -284,7 +282,7 @@
     </div>
 
     <!-- ==================== MODO GALERIA ==================== -->
-    <div class="produto-galeria" *ngIf="modoVisualizacao === 'galeria'" [attr.data-animating]="galeriaAnimando">
+    <div class="produto-galeria" *ngIf="!loading && modoVisualizacao === 'galeria'" [attr.data-animating]="galeriaAnimando">
       <div *ngIf="!loading && (!collectionCustomPagination.data || collectionCustomPagination.data.length === 0)"
            class="produto-galeria__empty text-muted">
         Nenhum registro encontrado

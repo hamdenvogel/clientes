@@ -18,16 +18,19 @@
   <div class="crud-card">
     <app-alert-message-form [listAlerts]="listAlerts"></app-alert-message-form>
 
-    <div class="prato-lista-hint mb-3">
-      <i class="fas fa-lightbulb" aria-hidden="true"></i>
-      <div>
-        <strong>Como alterar o prato de um dia</strong>
-        <p>
+    <aside class="prato-lista-hint mb-3" aria-label="Como alterar o prato de um dia">
+      <div class="prato-lista-hint__icon" aria-hidden="true">
+        <i class="fas fa-lightbulb"></i>
+      </div>
+      <div class="prato-lista-hint__copy">
+        <p class="prato-lista-hint__eyebrow">Dica rápida · Prato do Dia</p>
+        <strong class="prato-lista-hint__title">Como alterar o prato de um dia</strong>
+        <p class="prato-lista-hint__meta">
           No card do dia, use <strong>Trocar produto</strong> → escolha o novo item na lista → Salvar.
           O card de hoje aparece em destaque.
         </p>
       </div>
-    </div>
+    </aside>
 
     <!-- Destaque compacto: prato de hoje -->
     <aside class="prato-hoje-bar" *ngIf="!loading && pratoHoje" aria-label="Prato do dia de hoje">
@@ -129,8 +132,6 @@
         </button>
       </div>
     </div>
-
-    <div *ngIf="loading" class="text-muted py-4 text-center">Carregando pratos do dia...</div>
 
     <!-- ══ GALERIA ══ -->
     <div class="prato-galeria" *ngIf="!loading && modoVisualizacao === 'galeria'">

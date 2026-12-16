@@ -27,11 +27,6 @@
       </label>
     </div>
 
-    <div *ngIf="loading" class="text-muted py-4">
-      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      Carregando brindes...
-    </div>
-
     <div class="brinde-grid" *ngIf="!loading">
       <article class="brinde-card" *ngFor="let b of filtrados" [class.is-off]="!b.ativo">
         <div class="brinde-card__media">

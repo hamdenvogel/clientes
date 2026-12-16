@@ -1,0 +1,281 @@
+<div class="crud-page crud-page--raised crud-page--compact natal-page">
+  <div class="crud-header natal-header">
+    <div class="crud-header__identity">
+      <div class="crud-header__brand" aria-label="Clientes Mais+">
+        <img class="crud-header__logo" src="assets/logo-clientes-mais-icon.svg" alt="Logo Clientes Mais+" />
+        <span class="crud-header__brand-text">Clientes <strong>Mais+</strong></span>
+      </div>
+      <div class="crud-header__copy">
+        <h4>Cardápio Natalino</h4>
+        <h4 class="subheading">Balcão / mesa — carnes, doces, acompanhamentos e kits.</h4>
+      </div>
+    </div>
+  </div>
+
+  <div class="crud-card natal-shell">
+    <ng-container *ngIf="!loading">
+    <aside class="natal-hero no-print" aria-label="Resumo do cardápio natalino">
+      <div class="natal-hero__copy">
+        <div class="natal-hero__eyebrow">
+          <i class="fas fa-tree" aria-hidden="true"></i>
+          Ceia especial · Balcão / mesa
+        </div>
+        <h3 class="natal-hero__title">Cardápio Natalino</h3>
+        <p class="natal-hero__meta">
+          Mostre o flyer ao cliente, filtre por categoria e lance na encomenda.
+        </p>
+      </div>
+      <div class="natal-hero__stats" *ngIf="!loading">
+        <div class="natal-stat">
+          <strong>{{ produtos.length }}</strong>
+          <span>itens</span>
+        </div>
+        <div class="natal-stat" *ngIf="totalKits">
+          <strong>{{ totalKits }}</strong>
+          <span>kits</span>
+        </div>
+        <div class="natal-stat" *ngIf="totalItens !== produtos.length">
+          <strong>{{ totalItens }}</strong>
+          <span>na vista</span>
+        </div>
+      </div>
+      <div class="natal-hero__actions">
+        <a class="natal-cta natal-cta--gold" routerLink="/encomenda/form">
+          <i class="fa fa-clipboard-list" aria-hidden="true"></i> Pedido
+        </a>
+        <a
+          class="natal-cta natal-cta--ghost"
+          routerLink="/produto/form"
+          [queryParams]="{ categoria: 'Carnes Natalinas', origem: 'natalinos' }">
+          <i class="fa fa-plus" aria-hidden="true"></i> Novo
+        </a>
+      </div>
+    </aside>
+
+    <div class="natal-toolbar no-print">
+      <div class="natal-search" [class.is-open]="sugestoesAbertas">
+        <label for="natalPesquisa" class="sr-only">Pesquisar no cardápio natalino</label>
+        <i class="fas fa-search natal-search__icon" aria-hidden="true"></i>
+        <input
+          id="natalPesquisa"
+          type="search"
+          class="form-control"
+          placeholder="Buscar por nome, código, sabor…"
+          autocomplete="off"
+          [(ngModel)]="pesquisa"
+          (ngModelChange)="onPesquisar()"
+          (focus)="onFocarPesquisa()"
+          (keydown.escape)="fecharSugestoes()" />
+        <ul class="natal-suggest" *ngIf="sugestoesAbertas" role="listbox" aria-label="Sugestões">
+          <li
+            *ngFor="let s of sugestoes"
+            role="option"
+            tabindex="0"
+            (click)="selecionarSugestao(s)"
+            (keydown.enter)="selecionarSugestao(s)">
+            <span class="natal-suggest__code" *ngIf="s.codigoReferencia">{{ s.codigoReferencia }}</span>
+            <span class="natal-suggest__name">{{ s.descricao }}</span>
+            <em>{{ formatPreco(s.preco) }}</em>
+          </li>
+        </ul>
+      </div>
+
+      <div class="natal-sort">
+        <label for="natalOrdenacao" class="sr-only">Ordenar</label>
+        <select
+          id="natalOrdenacao"
+          class="form-control"
+          [(ngModel)]="ordenacao"
+          (ngModelChange)="onOrdenar()">
+          <option *ngFor="let op of opcoesOrdenacao" [value]="op.value">{{ op.label }}</option>
+        </select>
+      </div>
+
+      <div class="natal-toolbar__actions" role="toolbar" aria-label="Ações do catálogo">
+        <button type="button" class="natal-tool" (click)="limparFiltros()" title="Limpar filtros">
+          <i class="fa fa-eraser" aria-hidden="true"></i>
+          <span class="natal-btn-label">Limpar</span>
+        </button>
+        <button type="button" class="natal-tool" (click)="carregar()" [disabled]="loading" title="Atualizar">
+          <i class="fa fa-sync-alt" aria-hidden="true"></i>
+          <span class="natal-btn-label">Atualizar</span>
+        </button>
+        <button
+          type="button"
+          class="natal-tool natal-tool--accent"
+          (click)="carregarCatalogo()"
+          [disabled]="enriquecendo"
+          title="Importar itens e fotos do flyer">
+          <i class="fa fa-magic" aria-hidden="true"></i>
+          <span class="natal-btn-label">{{ enriquecendo ? '…' : 'Seed' }}</span>
+        </button>
+        <button type="button" class="natal-tool" (click)="imprimir()" title="Imprimir">
+          <i class="fa fa-print" aria-hidden="true"></i>
+          <span class="natal-btn-label">Imprimir</span>
+        </button>
+        <a class="natal-tool" routerLink="/produto/lista" title="CRUD completo em Produtos">
+          <i class="fa fa-boxes" aria-hidden="true"></i>
+          <span class="natal-btn-label">Gerenciar</span>
+        </a>
+        <a class="natal-tool natal-tool--link" routerLink="/cardapio" title="Cardápio do dia">
+          <i class="fa fa-utensils" aria-hidden="true"></i>
+          <span class="natal-btn-label">Cardápio</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="alert alert-info natal-alert no-print" *ngIf="mensagem">{{ mensagem }}</div>
+    <div class="alert alert-danger natal-alert no-print" *ngIf="mensagemErro">{{ mensagemErro }}</div>
+
+    <div class="natal-chips no-print" role="tablist" aria-label="Categorias">
+      <button
+        type="button"
+        class="natal-chip"
+        [class.is-active]="!categoriaAtiva"
+        (click)="selecionarCategoria('')"
+        role="tab">
+        Todas
+        <span class="natal-chip__count" *ngIf="produtos.length">{{ produtos.length }}</span>
+      </button>
+      <button
+        type="button"
+        class="natal-chip"
+        *ngFor="let cat of categorias"
+        [class.is-active]="categoriaAtiva === cat"
+        [class.is-kit]="cat === 'Kits Natalinos'"
+        (click)="selecionarCategoria(cat)"
+        role="tab">
+        <i class="fas" [ngClass]="iconeCategoria(cat)" aria-hidden="true"></i>
+        {{ labelCategoriaCurta(cat) }}
+        <span class="natal-chip__count">{{ contagemCategoria(cat) }}</span>
+      </button>
+    </div>
+
+    <article class="natal-board" aria-label="Cardápio natalino">
+      <div class="natal-empty" *ngIf="!secoes.length">
+        <i class="fas fa-tree" aria-hidden="true"></i>
+        <h3>{{ produtos.length ? 'Nenhum resultado' : 'Ceia ainda vazia' }}</h3>
+        <p *ngIf="produtos.length">Ajuste a busca ou a categoria — ou limpe os filtros.</p>
+        <p *ngIf="!produtos.length">Importe o cardápio natalino do flyer.</p>
+        <button
+          type="button"
+          class="btn btn-warning"
+          *ngIf="produtos.length"
+          (click)="limparFiltros()">
+          Limpar filtros
+        </button>
+        <button
+          type="button"
+          class="btn btn-success"
+          *ngIf="!produtos.length"
+          (click)="carregarCatalogo()"
+          [disabled]="enriquecendo">
+          <i class="fa fa-magic" aria-hidden="true"></i> Carregar cardápio + fotos
+        </button>
+      </div>
+
+      <div class="natal-secoes" *ngIf="secoes.length">
+        <section class="natal-secao" *ngFor="let secao of secoes; let i = index" [style.--delay]="(i * 0.04) + 's'">
+          <header class="natal-secao__head">
+            <span class="natal-secao__icon" aria-hidden="true">
+              <i class="fas" [ngClass]="iconeCategoria(secao.categoria)"></i>
+            </span>
+            <div>
+              <h3>{{ secao.categoria }}</h3>
+              <p>{{ secao.itens.length }} opção(ões)</p>
+            </div>
+          </header>
+
+          <ul class="natal-lista">
+            <li
+              class="natal-item"
+              *ngFor="let item of secao.itens"
+              [class.is-kit]="isKit(item)"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="'Ver detalhes de ' + item.descricao"
+              (click)="abrirModal(item)"
+              (keydown.enter)="abrirModal(item)">
+              <div class="natal-item__media">
+                <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="item.descricao" loading="lazy" />
+                <span *ngIf="!item.fotoUrl" class="natal-item__placeholder" aria-hidden="true">
+                  <i class="fas" [ngClass]="iconeCategoria(item.categoria)"></i>
+                </span>
+                <span class="natal-item__code" *ngIf="item.codigoReferencia">{{ item.codigoReferencia }}</span>
+                <span class="natal-item__kit" *ngIf="isKit(item)">Kit</span>
+              </div>
+
+              <div class="natal-item__body">
+                <div class="natal-item__name">
+                  <strong>{{ item.descricao }}</strong>
+                  <span class="natal-item__serve" *ngIf="item.servePessoas">Serve {{ item.servePessoas }}</span>
+                </div>
+                <p class="natal-item__resumo" *ngIf="resumoCard(item)">{{ resumoCard(item) }}</p>
+                <div class="natal-item__price">
+                  <strong>{{ formatPreco(item.preco) }}</strong>
+                  <small>/ {{ labelUnidade(item) }}</small>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </article>
+    </ng-container>
+  </div>
+</div>
+
+<div
+  class="natal-suggest-backdrop no-print"
+  *ngIf="sugestoesAbertas"
+  (click)="fecharSugestoes()"
+  aria-hidden="true"></div>
+
+<div class="natal-modal" *ngIf="modalAberto && modalProduto" (click)="fecharModal()" role="dialog" aria-modal="true">
+  <div class="natal-modal__card" (click)="$event.stopPropagation()">
+    <button type="button" class="natal-modal__close" (click)="fecharModal()" aria-label="Fechar">
+      <i class="fas fa-times" aria-hidden="true"></i>
+    </button>
+    <div class="natal-modal__media">
+      <img *ngIf="modalProduto.fotoUrl" [src]="modalProduto.fotoUrl" [alt]="modalProduto.descricao" />
+      <span *ngIf="!modalProduto.fotoUrl" class="natal-modal__placeholder" aria-hidden="true">
+        <i class="fas" [ngClass]="iconeCategoria(modalProduto.categoria)"></i>
+        <span>Sem foto cadastrada</span>
+      </span>
+    </div>
+    <div class="natal-modal__body">
+      <p class="natal-modal__eyebrow">
+        {{ modalProduto.categoria }}
+        <span *ngIf="modalProduto.codigoReferencia"> · Cód. {{ modalProduto.codigoReferencia }}</span>
+      </p>
+      <h3>{{ modalProduto.descricao }}</h3>
+      <p *ngIf="modalProduto.sabor" class="natal-modal__sabor">{{ modalProduto.sabor }}</p>
+      <p *ngIf="modalProduto.servePessoas" class="natal-modal__serve">
+        Serve aproximadamente <strong>{{ modalProduto.servePessoas }}</strong> pessoas
+      </p>
+      <ul *ngIf="linhasDetalhe(modalProduto).length">
+        <li *ngFor="let linha of linhasDetalhe(modalProduto)">{{ linha }}</li>
+      </ul>
+      <div class="natal-modal__price">
+        <strong>{{ formatPreco(modalProduto.preco) }}</strong>
+        <span>/ {{ labelUnidade(modalProduto) }}</span>
+      </div>
+      <div class="natal-modal__actions">
+        <a
+          class="btn btn-primary"
+          [routerLink]="['/produto/form', modalProduto.id]"
+          [queryParams]="{ origem: 'natalinos' }"
+          (click)="fecharModal()">
+          <i class="fa fa-edit" aria-hidden="true"></i> Editar / fotos
+        </a>
+        <a class="btn btn-success" routerLink="/encomenda/form" (click)="fecharModal()">
+          <i class="fa fa-clipboard-list" aria-hidden="true"></i> Pedido
+        </a>
+      </div>
+      <p class="natal-modal__hint">
+        Criar, editar, excluir e trocar fotos usam o cadastro de <strong>Produtos</strong>
+        (categoria natalina). Exclusão fica na lista de produtos.
+      </p>
+    </div>
+  </div>
+</div>

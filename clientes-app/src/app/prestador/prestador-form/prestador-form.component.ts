@@ -14,6 +14,7 @@ import { Constants } from 'src/app/shared/constants';
 import { Alert } from 'src/app/alert';
 import { MaskUtil } from 'src/app/shared/utils/mask.util';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { FOTO_ACCEPT_ATTR, validarArquivoFoto } from 'src/app/shared/utils/foto-upload.util';
 
 @Component({
   selector: 'app-prestador-form',
@@ -45,6 +46,12 @@ export class PrestadorFormComponent implements OnInit, OnDestroy {
   private currentObjectUrl: string | null = null;
   TimeOut = Constants.TIMEOUT;
   listAlerts: Alert[] = [];
+  readonly fotoAccept = FOTO_ACCEPT_ATTR;
+  dropAtivo = false;
+  modalFotoInvalida = false;
+  problemasFoto: string[] = [];
+  modalFotoZoom = false;
+  fotoZoomSrc: SafeUrl | string | null = null;
 
   constructor(
     private service: PrestadorService,
@@ -137,22 +144,82 @@ export class PrestadorFormComponent implements OnInit, OnDestroy {
   }
 
  selectFile(event: any) {
-    if (event.target.files.length > 0) {
-        const selectedFile = event.target.files[0];
-        this.fileList = [selectedFile];
-        this.filename = selectedFile;
+    const file = event?.target?.files?.[0];
+    if (this.inputFile?.nativeElement) {
+      this.inputFile.nativeElement.value = '';
+    }
+    this.aplicarArquivoFoto(file);
+ }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+  }
+
+  onDropFoto(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dropAtivo = false;
+    this.aplicarArquivoFoto(event.dataTransfer?.files?.[0]);
+  }
+
+  fecharModalFoto(): void {
+    this.modalFotoInvalida = false;
+  }
+
+  get temFotoReal(): boolean {
+    return !!this.foto && this.foto !== this.fotoNotFound;
+  }
+
+  onFotoClick(inputFile: HTMLInputElement): void {
+    if (this.temFotoReal) {
+      this.abrirZoomFoto();
+      return;
+    }
+    inputFile?.click();
+  }
+
+  abrirZoomFoto(): void {
+    if (!this.temFotoReal) {
+      return;
+    }
+    this.fotoZoomSrc = this.foto;
+    this.modalFotoZoom = true;
+  }
+
+  fecharZoomFoto(): void {
+    this.modalFotoZoom = false;
+    this.fotoZoomSrc = null;
+  }
+
+  private aplicarArquivoFoto(selectedFile: File): void {
+    const resultado = validarArquivoFoto(selectedFile);
+    if (!resultado.valido) {
+      this.problemasFoto = resultado.problemas;
+      this.modalFotoInvalida = true;
+      return;
+    }
+    this.fileList = [selectedFile];
+    this.filename = selectedFile as any;
     this.releaseObjectUrl();
 
-        const reader = new FileReader();
-        reader.onload = () => {
-          this.foto = reader.result as string;
-        };
-        reader.readAsDataURL(selectedFile);
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.foto = reader.result as string;
+    };
+    reader.readAsDataURL(selectedFile);
+
+    if (this.id && this.filename != "") {
+      this.alterarImagem();
     }
-   if (this.id && this.filename != "") { // se for alteracao, salva apenas quando ja existe id.
-       this.alterarImagem();
-    }
- }
+  }
 
  getSelectedFileName(): string {
    const file = this.filename as any;

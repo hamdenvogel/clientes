@@ -25,6 +25,7 @@
             ],
             "styles": [
               "src/styles.css",
+              "src/styles-ui-loading.css",
               "node_modules/bootstrap/dist/css/bootstrap.min.css",
               "node_modules/ngx-bootstrap/datepicker/bs-datepicker.css",
               "node_modules/ngx-toastr/toastr.css",
@@ -32,7 +33,6 @@
             ],
             "scripts": [
               "node_modules/jquery/dist/jquery.js",
-              "node_modules/popper.js/dist/popper.min.js",
               "node_modules/bootstrap/dist/js/bootstrap.bundle.js"
             ]
           },
@@ -60,8 +60,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "40kb",
-                  "maximumError": "64kb"
+                  "maximumWarning": "48kb",
+                  "maximumError": "80kb"
                 }
               ]
             }
@@ -100,7 +100,6 @@
             ],
             "scripts": [
               "node_modules/jquery/dist/jquery.js",
-              "node_modules/popper.js/dist/popper.min.js",
               "node_modules/bootstrap/dist/js/bootstrap.bundle.js"
             ]
           }

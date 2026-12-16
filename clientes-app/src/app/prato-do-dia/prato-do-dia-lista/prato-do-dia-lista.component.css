@@ -1,23 +1,95 @@
 .prato-lista-hint {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-  padding: 0.85rem 1rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.9rem 1rem;
+  align-items: center;
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(29, 78, 216, 0.16);
+  border-radius: 22px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    linear-gradient(115deg, #081226 0%, #1d4ed8 42%, #0284c7 72%, #f59e0b 130%);
+  box-shadow: 0 14px 32px rgba(29, 78, 216, 0.22);
+}
+
+.prato-lista-hint::after {
+  content: '';
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  right: -40px;
+  top: -70px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 68%);
+  pointer-events: none;
+}
+
+.prato-lista-hint__icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 14px;
-  background: #EFF6FF;
-  border: 1px solid #BFDBFE;
-  color: #1E3A8A;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fde68a;
+  font-size: 1.15rem;
 }
 
-.prato-lista-hint i {
-  margin-top: 0.2rem;
-  color: #F59E0B;
+.prato-lista-hint__copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
 }
 
-.prato-lista-hint p {
-  margin: 0.2rem 0 0;
+.prato-lista-hint__eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.prato-lista-hint__title {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #fff;
+}
+
+.prato-lista-hint__meta {
+  margin: 0.3rem 0 0;
   font-size: 0.9rem;
-  color: #334155;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 500;
+}
+
+.prato-lista-hint__meta strong {
+  color: #fff;
+  font-weight: 800;
+}
+
+@media (max-width: 575.98px) {
+  .prato-lista-hint {
+    padding: 0.9rem;
+    border-radius: 18px;
+  }
+
+  .prato-lista-hint__title {
+    font-size: 0.98rem;
+  }
+
+  .prato-lista-hint__meta {
+    font-size: 0.84rem;
+  }
 }
 
 /* Faixa compacta — prato de hoje */

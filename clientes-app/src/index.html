@@ -7,11 +7,123 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="assets/logo-clientes-mais-icon.svg">
   <link rel="alternate icon" type="image/x-icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Splash anti-FOUC até o Angular montar */
+    #app-boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background:
+        radial-gradient(ellipse 60% 50% at 15% 20%, rgba(29, 78, 216, 0.28), transparent 55%),
+        radial-gradient(ellipse 50% 45% at 90% 80%, rgba(14, 165, 233, 0.22), transparent 50%),
+        linear-gradient(145deg, #0b1224 0%, #132044 48%, #0f2f4a 100%);
+      color: #fff;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #app-boot-splash.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #app-boot-splash .boot-card {
+      width: min(420px, 100%);
+      text-align: center;
+      padding: 1.75rem 1.4rem 1.5rem;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+    }
+    #app-boot-splash .boot-orb {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 1rem;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: #38bdf8;
+      border-right-color: #60a5fa;
+      border-bottom-color: #fbbf24;
+      animation: bootSpin 0.9s linear infinite;
+      position: relative;
+    }
+    #app-boot-splash .boot-orb::after {
+      content: "CLI+";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(145deg, #1d4ed8, #0ea5e9 55%, #22c55e);
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+    }
+    #app-boot-splash .boot-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    #app-boot-splash .boot-hint {
+      margin: 0.45rem 0 0;
+      color: rgba(226, 232, 240, 0.82);
+      font-size: 0.92rem;
+    }
+    @keyframes bootSpin { to { transform: rotate(360deg); } }
+  </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/js/all.min.js" crossorigin="anonymous"></script>
   <script src="https://www.google.com/recaptcha/api.js" async defer></script>
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
 </head>
 <body class="sb-nav-fixed">
+  <div id="app-boot-splash" aria-live="polite" aria-busy="true">
+    <div class="boot-card">
+      <div class="boot-orb" aria-hidden="true"></div>
+      <p class="boot-title">Clientes Mais+</p>
+      <p class="boot-hint">Preparando o painel administrativo...</p>
+    </div>
+  </div>
   <app-root></app-root>
+  <script>
+    (function () {
+      function dismissSplash() {
+        var splash = document.getElementById('app-boot-splash');
+        if (!splash || splash.classList.contains('is-done')) {
+          return;
+        }
+        splash.classList.add('is-done');
+        splash.setAttribute('aria-busy', 'false');
+        setTimeout(function () {
+          if (splash && splash.parentNode) {
+            splash.parentNode.removeChild(splash);
+          }
+        }, 380);
+      }
+
+      var root = document.querySelector('app-root');
+      if (!root) {
+        return;
+      }
+
+      var observer = new MutationObserver(function () {
+        if (root.childNodes && root.childNodes.length) {
+          dismissSplash();
+          observer.disconnect();
+        }
+      });
+      observer.observe(root, { childList: true, subtree: true });
+      setTimeout(dismissSplash, 8000);
+    })();
+  </script>
 </body>
 </html>

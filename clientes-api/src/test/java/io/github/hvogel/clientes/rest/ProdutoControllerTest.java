@@ -2,6 +2,7 @@ package io.github.hvogel.clientes.rest;
 
 import io.github.hvogel.clientes.model.entity.Produto;
 import io.github.hvogel.clientes.rest.dto.ProdutoDTO;
+import io.github.hvogel.clientes.service.NatalinosCardapioService;
 import io.github.hvogel.clientes.service.PadariaCardapioService;
 import io.github.hvogel.clientes.service.ProdutoImagemService;
 import io.github.hvogel.clientes.service.ProdutoService;
@@ -43,6 +44,9 @@ class ProdutoControllerTest extends BaseControllerTest {
 
         @MockBean
         private PadariaCardapioService padariaCardapioService;
+
+        @MockBean
+        private NatalinosCardapioService natalinosCardapioService;
 
         @Test
         void testSalvar() throws Exception {

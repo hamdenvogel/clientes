@@ -1,5 +1,6 @@
 import { PrestadorService } from './../../prestador.service';
-import { Component, OnInit, TemplateRef } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, TemplateRef } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { Prestador } from '../prestador';
@@ -15,7 +16,7 @@ import { MaskUtil } from 'src/app/shared/utils/mask.util';
   templateUrl: './prestador-lista.component.html',
   styleUrls: ['./prestador-lista.component.css']
 })
-export class PrestadorListaComponent implements OnInit {
+export class PrestadorListaComponent implements OnInit, OnDestroy {
 
   prestadores: Prestador[] = [];
   prestadorSelecionado: Prestador;
@@ -51,11 +52,16 @@ export class PrestadorListaComponent implements OnInit {
   dtInicioConsulta = "";
   dtFimConsulta = "";
   loading = true;
+  modalDetalheAberto = false;
+  prestadorDetalhe: Prestador = null;
+  carregandoDetalhe = false;
+  private objectUrls: string[] = [];
 
   constructor(
     private prestadorService: PrestadorService,
     private router: Router,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private sanitizer: DomSanitizer
   ) {
     this.totalPrestadores = new TotalPrestadores();
   }
@@ -105,6 +111,10 @@ ngOnInit(): void {
         index
       })
     });
+}
+
+ngOnDestroy(): void {
+  this.liberarObjectUrls();
 }
 
 compare = (
@@ -333,6 +343,85 @@ consultar(){
 
 formatCpf(value: string): string {
   return MaskUtil.applyCpf(value);
+}
+
+inicialPrestador(nome: string): string {
+  return ((nome || '?').trim().charAt(0) || '?').toUpperCase();
+}
+
+abrirDetalhe(item: Prestador): void {
+  if (!item?.id) {
+    return;
+  }
+  this.modalDetalheAberto = true;
+  this.carregandoDetalhe = true;
+  this.prestadorDetalhe = { ...item };
+  this.prestadorService.obterPorId(item.id).subscribe({
+    next: (p) => {
+      this.prestadorDetalhe = {
+        ...p,
+        fotoUrl: item.fotoUrl || p.fotoUrl
+      };
+      if (!this.prestadorDetalhe.fotoUrl) {
+        this.carregarFotoDetalhe(this.prestadorDetalhe);
+      }
+      this.carregandoDetalhe = false;
+    },
+    error: () => {
+      this.carregandoDetalhe = false;
+    }
+  });
+}
+
+@HostListener('document:keydown.escape')
+onEscapeDetalhe(): void {
+  if (this.modalDetalheAberto) {
+    this.fecharDetalhe();
+  }
+}
+
+fecharDetalhe(): void {
+  this.modalDetalheAberto = false;
+  this.prestadorDetalhe = null;
+  this.carregandoDetalhe = false;
+}
+
+editarDoDetalhe(): void {
+  if (!this.prestadorDetalhe?.id) {
+    return;
+  }
+  const id = this.prestadorDetalhe.id;
+  this.fecharDetalhe();
+  this.router.navigate(['/prestador/form', id]);
+}
+
+nomeProfissao(p: Prestador): string {
+  return p?.profissao?.descricao || '—';
+}
+
+private carregarFotoDetalhe(prestador: Prestador): void {
+  if (!prestador?.id) {
+    return;
+  }
+  this.prestadorService.obterFoto(prestador.id).subscribe({
+    next: (blob) => {
+      if (!blob || blob.size === 0) {
+        prestador.fotoUrl = null;
+        return;
+      }
+      const objectUrl = URL.createObjectURL(blob);
+      this.objectUrls.push(objectUrl);
+      prestador.fotoUrl = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
+    },
+    error: () => {
+      prestador.fotoUrl = null;
+    }
+  });
+}
+
+private liberarObjectUrls(): void {
+  this.objectUrls.forEach(url => URL.revokeObjectURL(url));
+  this.objectUrls = [];
 }
 
 carregaPrestadores( pagina = 0){

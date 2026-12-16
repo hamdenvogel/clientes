@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import io.github.hvogel.clientes.enums.StatusEncomenda;
 import io.github.hvogel.clientes.model.entity.Encomenda;
+import io.github.hvogel.clientes.rest.dto.EncomendaCancelamentoDTO;
 import io.github.hvogel.clientes.rest.dto.EncomendaDTO;
 import io.github.hvogel.clientes.rest.dto.InfoResponseDTO;
 import io.github.hvogel.clientes.service.EncomendaService;
@@ -89,6 +90,15 @@ public class EncomendaController {
 				.withTitulo(TITULO_INFORMACAO)
 				.build());
 		return resposta;
+	}
+
+	@PostMapping("{id}/cancelar")
+	@PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_MODERATOR') or hasAuthority('ROLE_ADMIN')")
+	@ResponseStatus(HttpStatus.OK)
+	public EncomendaCancelamentoDTO cancelar(@PathVariable Integer id,
+			@RequestBody(required = false) Map<String, String> body) {
+		String motivo = body != null ? body.get("motivo") : null;
+		return service.cancelar(id, motivo);
 	}
 
 	@PutMapping("{id}/status")

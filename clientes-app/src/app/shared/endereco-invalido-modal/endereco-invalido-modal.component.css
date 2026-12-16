@@ -1,0 +1,151 @@
+/* Mesmo padrão visual dos modais de encomenda (enc-modal). */
+.enc-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.enc-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.enc-modal__panel {
+  position: relative;
+  width: min(520px, 100%);
+  border-radius: 18px;
+  padding: 1.15rem 1.2rem 1.1rem;
+  background:
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.12), transparent 40%),
+    linear-gradient(165deg, #ffffff, #f8fafc);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+  animation: encModalIn 0.28s ease;
+}
+
+.enc-modal__panel--lembrar {
+  border-top: 4px solid #f59e0b;
+  background:
+    radial-gradient(circle at top right, rgba(251, 146, 60, 0.14), transparent 42%),
+    linear-gradient(165deg, #ffffff, #fff7ed);
+}
+
+.enc-modal__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.enc-modal__head h5 {
+  margin: 0;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.enc-modal__head p {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.86rem;
+}
+
+.enc-modal__close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.enc-modal__lembrar-body {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 0.25rem 0.15rem 0.5rem;
+}
+
+.enc-modal__lembrar-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #fbbf24, #ea580c);
+  color: #fff;
+  font-size: 1.15rem;
+  box-shadow: 0 8px 18px rgba(234, 88, 12, 0.28);
+}
+
+.enc-modal__lembrar-body strong {
+  display: block;
+  color: #9a3412;
+  font-size: 0.95rem;
+  margin-bottom: 0.25rem;
+}
+
+.enc-modal__lembrar-body p {
+  margin: 0;
+  color: #78716c;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.enc-modal__issues {
+  list-style: none;
+  margin: 0.35rem 0 0.75rem;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.enc-modal__issues li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 12px;
+  background: rgba(254, 226, 226, 0.55);
+  border: 1px solid #fecaca;
+  color: #7f1d1d;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.enc-modal__issues i {
+  margin-top: 0.15rem;
+  color: #dc2626;
+}
+
+.enc-modal__hint {
+  margin: 0 0 0.35rem;
+  color: #475569;
+  font-size: 0.86rem;
+}
+
+.enc-modal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+@keyframes encModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enc-modal__panel {
+    animation: none !important;
+  }
+}

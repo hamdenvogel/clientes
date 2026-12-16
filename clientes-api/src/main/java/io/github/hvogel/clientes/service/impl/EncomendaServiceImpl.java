@@ -11,20 +11,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.hvogel.clientes.enums.StatusCobranca;
 import io.github.hvogel.clientes.enums.StatusEncomenda;
+import io.github.hvogel.clientes.enums.StatusEntrega;
 import io.github.hvogel.clientes.model.entity.Brinde;
 import io.github.hvogel.clientes.model.entity.Cliente;
+import io.github.hvogel.clientes.model.entity.Cobranca;
 import io.github.hvogel.clientes.model.entity.Encomenda;
 import io.github.hvogel.clientes.model.entity.EncomendaBrinde;
+import io.github.hvogel.clientes.model.entity.Entrega;
 import io.github.hvogel.clientes.model.entity.ItemEncomenda;
 import io.github.hvogel.clientes.model.entity.Produto;
 import io.github.hvogel.clientes.model.repository.BrindeRepository;
 import io.github.hvogel.clientes.model.repository.ClienteRepository;
+import io.github.hvogel.clientes.model.repository.CobrancaRepository;
 import io.github.hvogel.clientes.model.repository.EncomendaRepository;
 import io.github.hvogel.clientes.model.repository.EntregaRepository;
 import io.github.hvogel.clientes.model.repository.ProdutosRepository;
 import io.github.hvogel.clientes.rest.dto.EncomendaBrindeDTO;
+import io.github.hvogel.clientes.rest.dto.EncomendaCancelamentoDTO;
 import io.github.hvogel.clientes.rest.dto.EncomendaDTO;
+import io.github.hvogel.clientes.rest.dto.InfoResponseDTO;
 import io.github.hvogel.clientes.rest.dto.ItemEncomendaDTO;
 import io.github.hvogel.clientes.service.EncomendaService;
 import io.github.hvogel.clientes.util.Messages;
@@ -37,15 +44,20 @@ public class EncomendaServiceImpl implements EncomendaService {
 	private final ProdutosRepository produtosRepository;
 	private final BrindeRepository brindeRepository;
 	private final EntregaRepository entregaRepository;
+	private final CobrancaRepository cobrancaRepository;
+	private final EnderecoClienteValidator enderecoClienteValidator;
 
 	public EncomendaServiceImpl(EncomendaRepository repository, ClienteRepository clienteRepository,
 			ProdutosRepository produtosRepository, BrindeRepository brindeRepository,
-			EntregaRepository entregaRepository) {
+			EntregaRepository entregaRepository, CobrancaRepository cobrancaRepository,
+			EnderecoClienteValidator enderecoClienteValidator) {
 		this.repository = repository;
 		this.clienteRepository = clienteRepository;
 		this.produtosRepository = produtosRepository;
 		this.brindeRepository = brindeRepository;
 		this.entregaRepository = entregaRepository;
+		this.cobrancaRepository = cobrancaRepository;
+		this.enderecoClienteValidator = enderecoClienteValidator;
 	}
 
 	@Override
@@ -87,6 +99,97 @@ public class EncomendaServiceImpl implements EncomendaService {
 		encomenda.setStatus(status);
 		validarFechamentoComEntrega(statusAnterior, encomenda);
 		return repository.save(encomenda);
+	}
+
+	@Override
+	@Transactional
+	public EncomendaCancelamentoDTO cancelar(Integer id, String motivo) {
+		Encomenda encomenda = repository.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Messages.ENCOMENDA_NAO_ENCONTRADA));
+
+		if (encomenda.getStatus() == StatusEncomenda.CANCELADA) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Esta encomenda já está cancelada.");
+		}
+		if (encomenda.getStatus() == StatusEncomenda.ENTREGUE) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Não é possível cancelar uma encomenda já entregue.");
+		}
+
+		Optional<Entrega> entregaOpt = entregaRepository.findByEncomendaId(id);
+		if (entregaOpt.isPresent()) {
+			StatusEntrega st = entregaOpt.get().getStatus();
+			if (st == StatusEntrega.RETIRADA || st == StatusEntrega.ENTREGUE) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Não é possível cancelar: o pedido já foi retirado/entregue ao cliente.");
+			}
+		}
+
+		boolean cobrancaCancelada = false;
+		boolean pagamentoEstornado = false;
+		Optional<Cobranca> cobrancaOpt = cobrancaRepository.findByEncomendaId(id);
+		if (cobrancaOpt.isPresent()) {
+			Cobranca cobranca = cobrancaOpt.get();
+			if (cobranca.getStatus() != StatusCobranca.CANCELADA) {
+				boolean estavaPaga = cobranca.getStatus() == StatusCobranca.PAGA;
+				cobranca.setStatus(StatusCobranca.CANCELADA);
+				if (estavaPaga) {
+					pagamentoEstornado = true;
+					cobranca.setPagoEm(null);
+					String obsEstorno = "Estorno (modo desenvolvimento) — cancelamento da encomenda #" + id;
+					if (motivo != null && !motivo.isBlank()) {
+						obsEstorno += " · Motivo: " + motivo.trim();
+					}
+					String obsAtual = cobranca.getObservacao();
+					cobranca.setObservacao(obsAtual == null || obsAtual.isBlank()
+							? obsEstorno
+							: obsAtual + " | " + obsEstorno);
+				}
+				cobrancaRepository.save(cobranca);
+				cobrancaCancelada = true;
+			}
+		}
+
+		boolean entregaCancelada = false;
+		if (entregaOpt.isPresent()) {
+			Entrega entrega = entregaOpt.get();
+			if (entrega.getStatus() != StatusEntrega.CANCELADA) {
+				entrega.setStatus(StatusEntrega.CANCELADA);
+				entregaRepository.save(entrega);
+				entregaCancelada = true;
+			}
+		}
+
+		devolverEstoqueBrindes(encomenda);
+
+		encomenda.setStatus(StatusEncomenda.CANCELADA);
+		String motivoTrim = motivo != null ? motivo.trim() : "";
+		if (!motivoTrim.isEmpty()) {
+			String obs = encomenda.getObservacao();
+			String marca = "Cancelada: " + motivoTrim;
+			encomenda.setObservacao(obs == null || obs.isBlank() ? marca : obs + " | " + marca);
+		}
+		Encomenda salva = repository.save(encomenda);
+
+		String mensagem;
+		if (pagamentoEstornado) {
+			mensagem = "Encomenda cancelada e pagamento estornado (modo desenvolvimento).";
+		} else if (cobrancaCancelada) {
+			mensagem = "Encomenda e cobrança canceladas.";
+		} else {
+			mensagem = "Encomenda cancelada.";
+		}
+
+		EncomendaCancelamentoDTO dto = new EncomendaCancelamentoDTO();
+		dto.setEncomenda(new EncomendaDTO(salva));
+		dto.setCobrancaCancelada(cobrancaCancelada);
+		dto.setPagamentoEstornado(pagamentoEstornado);
+		dto.setEntregaCancelada(entregaCancelada);
+		dto.setMensagem(mensagem);
+		dto.setInfoResponseDTO(InfoResponseDTO.builder()
+				.withMensagem(mensagem)
+				.withTitulo(Messages.MSG_INFORMACAO)
+				.build());
+		return dto;
 	}
 
 	/**
@@ -138,10 +241,13 @@ public class EncomendaServiceImpl implements EncomendaService {
 		}
 		Cliente cliente = clienteRepository.findById(dto.getClienteId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.CLIENTE_NAO_ENCONTRADO));
+		enderecoClienteValidator.validarOuFalhar(cliente);
 		encomenda.setCliente(cliente);
 		encomenda.setDataRetirada(dto.getDataRetirada());
 		encomenda.setObservacao(dto.getObservacao());
 		encomenda.setStatus(dto.getStatus() != null ? dto.getStatus() : StatusEncomenda.ABERTA);
+		encomenda.setDescontoValor(normalizarValorDesconto(dto.getDescontoValor()));
+		encomenda.setDescontoTipo(normalizarTipoDesconto(dto.getDescontoTipo()));
 		if (dto.getDataEncomenda() != null) {
 			encomenda.setDataEncomenda(dto.getDataEncomenda());
 		}
@@ -153,7 +259,7 @@ public class EncomendaServiceImpl implements EncomendaService {
 		}
 
 		List<ItemEncomenda> novos = new ArrayList<>();
-		BigDecimal total = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal subtotalItens = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
 		for (ItemEncomendaDTO itemDto : itensDto) {
 			if (itemDto.getProdutoId() == null) {
@@ -171,20 +277,58 @@ public class EncomendaServiceImpl implements EncomendaService {
 					: (produto.getPreco() != null ? produto.getPreco() : BigDecimal.ZERO);
 			preco = preco.setScale(2, RoundingMode.HALF_UP);
 
+			String tipoItem = normalizarTipoDesconto(itemDto.getDescontoTipo());
+			BigDecimal valorItem = normalizarValorDesconto(itemDto.getDescontoValor());
+			if ("PERCENTUAL".equals(tipoItem) && valorItem.compareTo(BigDecimal.valueOf(100)) > 0) {
+				valorItem = BigDecimal.valueOf(100);
+			}
+
 			ItemEncomenda item = new ItemEncomenda();
 			item.setEncomenda(encomenda);
 			item.setProduto(produto);
 			item.setQuantidade(itemDto.getQuantidade());
 			item.setPrecoUnitario(preco);
+			item.setDescontoTipo(tipoItem);
+			item.setDescontoValor(valorItem);
 			novos.add(item);
 
-			total = total.add(preco.multiply(BigDecimal.valueOf(itemDto.getQuantidade())))
+			BigDecimal bruto = preco.multiply(BigDecimal.valueOf(itemDto.getQuantidade()))
 					.setScale(2, RoundingMode.HALF_UP);
+			BigDecimal descItem = EncomendaDTO.calcularDesconto(bruto, valorItem, tipoItem);
+			subtotalItens = subtotalItens.add(bruto.subtract(descItem)).setScale(2, RoundingMode.HALF_UP);
 		}
 
 		encomenda.getItens().clear();
 		encomenda.getItens().addAll(novos);
+
+		String tipoCarrinho = normalizarTipoDesconto(encomenda.getDescontoTipo());
+		BigDecimal valorCarrinho = normalizarValorDesconto(encomenda.getDescontoValor());
+		if ("PERCENTUAL".equals(tipoCarrinho) && valorCarrinho.compareTo(BigDecimal.valueOf(100)) > 0) {
+			valorCarrinho = BigDecimal.valueOf(100);
+		}
+		encomenda.setDescontoTipo(tipoCarrinho);
+		encomenda.setDescontoValor(valorCarrinho);
+
+		BigDecimal descCarrinho = EncomendaDTO.calcularDesconto(subtotalItens, valorCarrinho, tipoCarrinho);
+		BigDecimal total = subtotalItens.subtract(descCarrinho).setScale(2, RoundingMode.HALF_UP);
+		if (total.compareTo(BigDecimal.ZERO) < 0) {
+			total = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		}
 		encomenda.setTotal(total);
+	}
+
+	private static String normalizarTipoDesconto(String tipo) {
+		if (tipo != null && "PERCENTUAL".equalsIgnoreCase(tipo.trim())) {
+			return "PERCENTUAL";
+		}
+		return "VALOR";
+	}
+
+	private static BigDecimal normalizarValorDesconto(BigDecimal valor) {
+		if (valor == null || valor.compareTo(BigDecimal.ZERO) < 0) {
+			return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		}
+		return valor.setScale(2, RoundingMode.HALF_UP);
 	}
 
 	/**

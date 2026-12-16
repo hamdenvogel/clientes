@@ -7,7 +7,7 @@
       </div>
       <div class="crud-header__copy">
         <h4>{{ id ? 'Editar' : 'Nova' }} encomenda</h4>
-        <h4 class="subheading">Duplo clique no produto adiciona ao carrinho.</h4>
+        <h4 class="subheading">Pedido de balcão / mesa — duplo clique no produto ou brinde adiciona ao carrinho. Brindes opcionais e grátis.</h4>
       </div>
       <button type="button" class="enc-cart-fab enc-cart-fab--mobile" (click)="abrirCarrinho()"
         [attr.aria-label]="'Abrir carrinho com ' + totalUnidadesCarrinho + ' itens'">
@@ -25,17 +25,33 @@
     <section class="enc-workspace__top">
       <div class="enc-workspace__field enc-workspace__field--cliente">
         <label>Cliente *</label>
-        <div class="enc-cliente-sel" [class.has-client]="!!encomenda.clienteId">
+        <div class="enc-cliente-sel" [class.has-client]="!!encomenda.clienteId"
+          (click)="abrirModalCliente()" role="button" tabindex="0"
+          (keydown.enter)="abrirModalCliente()" (keydown.space)="abrirModalCliente(); $event.preventDefault()">
           <input type="hidden" name="clienteId" [ngModel]="encomenda.clienteId" required />
           <div class="enc-cliente-sel__chip" *ngIf="encomenda.clienteId; else semClienteSel">
-            <span class="enc-cliente-sel__avatar" aria-hidden="true">
-              {{ (filtroCliente || '?').charAt(0).toUpperCase() }}
-            </span>
+            <button
+              type="button"
+              class="enc-cliente-sel__avatar"
+              *ngIf="clienteSelecionado?.fotoUrl as foto; else avatarInicial"
+              title="Clique para ampliar a foto"
+              [attr.aria-label]="'Ampliar foto de ' + (filtroCliente || 'cliente')"
+              (click)="abrirZoomFotoCliente(clienteSelecionado, $event)"
+              (keydown.enter)="abrirZoomFotoCliente(clienteSelecionado, $event)"
+              (keydown.space)="abrirZoomFotoCliente(clienteSelecionado, $event)">
+              <img [src]="foto" [alt]="'Foto de ' + (filtroCliente || 'cliente')" />
+            </button>
+            <ng-template #avatarInicial>
+              <span class="enc-cliente-sel__avatar" aria-hidden="true">
+                {{ inicialCliente(filtroCliente) }}
+              </span>
+            </ng-template>
             <div class="enc-cliente-sel__info">
               <strong>{{ filtroCliente || ('#' + encomenda.clienteId) }}</strong>
               <small *ngIf="clienteSelecionado?.cpf">CPF {{ formatCpf(clienteSelecionado.cpf) }}</small>
             </div>
-            <button type="button" class="enc-cliente-sel__clear" (click)="limparCliente()" title="Limpar">
+            <button type="button" class="enc-cliente-sel__clear"
+              (click)="limparCliente(); $event.stopPropagation()" title="Limpar">
               <i class="fas fa-times" aria-hidden="true"></i>
             </button>
           </div>
@@ -43,7 +59,7 @@
             <span class="enc-cliente-sel__placeholder">Nenhum cliente selecionado</span>
           </ng-template>
           <button type="button" class="btn btn-sm btn-outline-primary enc-cliente-sel__btn"
-            (click)="abrirModalCliente()">
+            (click)="abrirModalCliente(); $event.stopPropagation()">
             <i class="fas fa-search" aria-hidden="true"></i>
             {{ encomenda.clienteId ? 'Trocar' : 'Buscar' }}
           </button>
@@ -192,10 +208,12 @@
               [attr.aria-selected]="brindeSelecionadoId === b.id"
               [class.is-selected]="brindeSelecionadoId === b.id"
               [class.is-off]="(b.estoque || 0) < 1"
+              title="Duplo clique: adicionar brinde ao carrinho (opcional)"
               (click)="selecionarBrinde(b)">
               <span class="enc-thumb">
                 <img *ngIf="b.fotoUrl" [src]="b.fotoUrl" [alt]="b.nome" loading="lazy" />
                 <i *ngIf="!b.fotoUrl" class="fas fa-gift" aria-hidden="true"></i>
+                <span class="enc-thumb__hint" aria-hidden="true"><i class="fas fa-gift"></i></span>
               </span>
               <span class="enc-produto__body">
                 <strong>{{ b.nome }}</strong>
@@ -245,36 +263,108 @@
           </div>
         </header>
 
+        <nav class="enc-cart__tabs enc-cart__tabs--side" aria-label="Seções do carrinho">
+          <button type="button" [class.is-active]="carrinhoAba === 'itens'"
+            (click)="carrinhoAba = 'itens'">
+            <i class="fas fa-shopping-bag" aria-hidden="true"></i> Itens
+            <span>{{ totalItens }}</span>
+          </button>
+          <button type="button" [class.is-active]="carrinhoAba === 'brindes'"
+            (click)="carrinhoAba = 'brindes'; abrirModalBrinde()">
+            <i class="fas fa-gift" aria-hidden="true"></i> Brindes
+            <span>{{ totalBrindes }}</span>
+          </button>
+        </nav>
+
         <div class="enc-workspace__cart-body">
-          <div class="enc-cart__empty" *ngIf="!encomenda.itens?.length && !encomenda.brindes?.length">
-            <i class="fas fa-shopping-basket" aria-hidden="true"></i>
-            <strong>Vazio</strong>
-            <p>Duplo clique num produto para incluir.</p>
-          </div>
-
-          <article class="enc-cart__row" *ngFor="let item of encomenda.itens; let i = index">
-            <span class="enc-cart__thumb">
-              <img *ngIf="fotoDoItem(item)" [src]="fotoDoItem(item)" [alt]="item.produtoDescricao" />
-              <i *ngIf="!fotoDoItem(item)" class="fas fa-utensils" aria-hidden="true"></i>
-            </span>
-            <div class="enc-cart__info">
-              <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
-              <small>{{ formatPreco(item.precoUnitario) }} un.</small>
+          <ng-container *ngIf="carrinhoAba === 'itens'">
+            <div class="enc-cart__empty" *ngIf="!encomenda.itens?.length && !encomenda.brindes?.length">
+              <i class="fas fa-shopping-basket" aria-hidden="true"></i>
+              <strong>Vazio</strong>
+              <p>Duplo clique num produto para incluir. Brindes são opcionais.</p>
             </div>
-            <div class="enc-cart__qty">
-              <button type="button" (click)="alterarQtdItem(i, -1)" aria-label="Diminuir">−</button>
-              <input type="number" class="form-control" min="1"
-                [(ngModel)]="item.quantidade" [name]="'sideQtd' + i" />
-              <button type="button" (click)="alterarQtdItem(i, 1)" aria-label="Aumentar">+</button>
-            </div>
-            <strong class="enc-cart__sub">{{ formatPreco((item.precoUnitario || 0) * (item.quantidade || 0)) }}</strong>
-            <button type="button" class="enc-cart__remove" (click)="removerItem(i)" title="Remover">
-              <i class="fa fa-trash" aria-hidden="true"></i>
-            </button>
-          </article>
 
-          <div class="enc-cart__gifts" *ngIf="encomenda.brindes?.length">
-            <h6><i class="fas fa-gift" aria-hidden="true"></i> Brindes</h6>
+            <article class="enc-cart__row" [class.has-discount]="temDescontoItem(item)"
+              *ngFor="let item of encomenda.itens; let i = index">
+              <span class="enc-cart__thumb">
+                <img *ngIf="fotoDoItem(item)" [src]="fotoDoItem(item)" [alt]="item.produtoDescricao" />
+                <i *ngIf="!fotoDoItem(item)" class="fas fa-utensils" aria-hidden="true"></i>
+              </span>
+              <div class="enc-cart__info">
+                <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
+                <small>{{ formatPreco(item.precoUnitario) }} un.</small>
+                <em class="enc-cart__disc-tag" *ngIf="temDescontoItem(item)">
+                  −{{ formatPreco(descontoAbsolutoItem(item)) }}
+                </em>
+              </div>
+              <div class="enc-cart__qty">
+                <button type="button" (click)="alterarQtdItem(i, -1)" aria-label="Diminuir">−</button>
+                <input type="number" class="form-control" min="1"
+                  [(ngModel)]="item.quantidade" [name]="'sideQtd' + i" />
+                <button type="button" (click)="alterarQtdItem(i, 1)" aria-label="Aumentar">+</button>
+              </div>
+              <strong class="enc-cart__sub">
+                <span class="enc-cart__sub-old" *ngIf="temDescontoItem(item)">{{ formatPreco(subtotalBrutoItem(item)) }}</span>
+                {{ formatPreco(subtotalLiquidoItem(item)) }}
+              </strong>
+              <button type="button" class="enc-cart__remove" (click)="removerItem(i)" title="Remover">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+              </button>
+              <div class="enc-cart__item-disc" *ngIf="descontoPainelAberto && descontoModo === 'itens'">
+                <span class="enc-disc__mini-label"><i class="fas fa-tags" aria-hidden="true"></i> Desconto</span>
+                <div class="enc-disc__seg enc-disc__seg--mini" role="group" aria-label="Tipo de desconto do item">
+                  <button type="button" [class.is-active]="(item.descontoTipo || 'VALOR') === 'VALOR'"
+                    (click)="setDescontoTipoItem(item, 'VALOR')">R$</button>
+                  <button type="button" [class.is-active]="item.descontoTipo === 'PERCENTUAL'"
+                    (click)="setDescontoTipoItem(item, 'PERCENTUAL')">%</button>
+                </div>
+                <input type="number" class="form-control enc-disc__input" min="0" step="0.01"
+                  [name]="'sideItemDesc' + i"
+                  [ngModel]="item.descontoValor || 0"
+                  (ngModelChange)="onDescontoItemChange(item, $event)"
+                  [attr.aria-label]="'Desconto do item ' + (item.produtoDescricao || item.produtoId)" />
+              </div>
+            </article>
+
+            <div class="enc-cart__gifts" *ngIf="encomenda.brindes?.length">
+              <h6><i class="fas fa-gift" aria-hidden="true"></i> Brindes</h6>
+              <article class="enc-cart__row enc-cart__row--gift" *ngFor="let item of encomenda.brindes; let i = index">
+                <span class="enc-cart__thumb">
+                  <img *ngIf="fotoDoBrinde(item)" [src]="fotoDoBrinde(item)" [alt]="item.brindeNome" />
+                  <i *ngIf="!fotoDoBrinde(item)" class="fas fa-gift" aria-hidden="true"></i>
+                </span>
+                <div class="enc-cart__info">
+                  <strong>{{ item.brindeNome || ('#' + item.brindeId) }}</strong>
+                  <small>Grátis</small>
+                </div>
+                <div class="enc-cart__qty">
+                  <button type="button" (click)="alterarQtdBrinde(i, -1)" aria-label="Diminuir">−</button>
+                  <input type="number" class="form-control" min="1"
+                    [(ngModel)]="item.quantidade" [name]="'sideBrindeQtd' + i" />
+                  <button type="button" (click)="alterarQtdBrinde(i, 1)" aria-label="Aumentar">+</button>
+                </div>
+                <strong class="enc-cart__sub">R$ 0,00</strong>
+                <button type="button" class="enc-cart__remove" (click)="removerBrinde(i)" title="Remover">
+                  <i class="fa fa-trash" aria-hidden="true"></i>
+                </button>
+              </article>
+            </div>
+
+            <div class="enc-workspace__add-brinde">
+              <button type="button" class="btn btn-sm btn-outline-success w-100"
+                (click)="abrirSeletorBrindes()">
+                <i class="fas fa-gift" aria-hidden="true"></i>
+                {{ totalBrindes ? 'Escolher mais brindes' : 'Incluir brindes (opcional)' }}
+              </button>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="carrinhoAba === 'brindes'">
+            <div class="enc-cart__empty" *ngIf="!encomenda.brindes?.length">
+              <i class="fas fa-gift" aria-hidden="true"></i>
+              <strong>Nenhum brinde</strong>
+              <p>Opcionais e grátis. Use o modal para buscar e incluir.</p>
+            </div>
             <article class="enc-cart__row enc-cart__row--gift" *ngFor="let item of encomenda.brindes; let i = index">
               <span class="enc-cart__thumb">
                 <img *ngIf="fotoDoBrinde(item)" [src]="fotoDoBrinde(item)" [alt]="item.brindeNome" />
@@ -287,7 +377,7 @@
               <div class="enc-cart__qty">
                 <button type="button" (click)="alterarQtdBrinde(i, -1)" aria-label="Diminuir">−</button>
                 <input type="number" class="form-control" min="1"
-                  [(ngModel)]="item.quantidade" [name]="'sideBrindeQtd' + i" />
+                  [(ngModel)]="item.quantidade" [name]="'sideBrindeTabQtd' + i" />
                 <button type="button" (click)="alterarQtdBrinde(i, 1)" aria-label="Aumentar">+</button>
               </div>
               <strong class="enc-cart__sub">R$ 0,00</strong>
@@ -295,27 +385,104 @@
                 <i class="fa fa-trash" aria-hidden="true"></i>
               </button>
             </article>
-          </div>
-
-          <div class="enc-workspace__add-brinde" *ngIf="vitrineAba === 'produtos'">
-            <button type="button" class="btn btn-sm btn-outline-success w-100"
-              (click)="vitrineAba = 'brindes'">
-              <i class="fas fa-gift" aria-hidden="true"></i> Incluir brindes
-            </button>
-          </div>
+            <div class="enc-workspace__add-brinde">
+              <button type="button" class="btn btn-sm btn-success w-100"
+                (click)="abrirModalBrinde()">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                {{ totalBrindes ? 'Buscar mais brindes' : 'Buscar brindes' }}
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-2"
+                (click)="carrinhoAba = 'itens'">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar aos itens
+              </button>
+            </div>
+          </ng-container>
         </div>
 
         <footer class="enc-workspace__cart-foot">
-          <div class="enc-cart__total">
-            <span>Total</span>
-            <strong>{{ formatPreco(totalCalculado) }}</strong>
+          <div class="enc-workspace__cart-foot-extra" *ngIf="encomenda.itens?.length">
+            <div class="enc-disc" [class.is-open]="descontoPainelAberto">
+              <button type="button" class="enc-disc__toggle" (click)="togglePainelDesconto()">
+                <span>
+                  <i class="fas fa-percent" aria-hidden="true"></i>
+                  Desconto <small>(opcional)</small>
+                </span>
+                <em *ngIf="temAlgumDesconto()">−{{ formatPreco(totalEconomia) }}</em>
+                <i class="fas" [class.fa-chevron-up]="descontoPainelAberto"
+                  [class.fa-chevron-down]="!descontoPainelAberto" aria-hidden="true"></i>
+              </button>
+
+              <div class="enc-disc__body" *ngIf="descontoPainelAberto">
+                <div class="enc-disc__modes" role="tablist" aria-label="Modo de desconto">
+                  <button type="button" role="tab"
+                    [class.is-active]="descontoModo === 'carrinho'"
+                    (click)="setDescontoModo('carrinho')">
+                    <i class="fas fa-shopping-bag" aria-hidden="true"></i> No carrinho
+                  </button>
+                  <button type="button" role="tab"
+                    [class.is-active]="descontoModo === 'itens'"
+                    (click)="setDescontoModo('itens')">
+                    <i class="fas fa-box-open" aria-hidden="true"></i> Por produto
+                  </button>
+                </div>
+
+                <div class="enc-disc__cart" *ngIf="descontoModo === 'carrinho'">
+                  <div class="enc-disc__seg" role="group" aria-label="Tipo de desconto do carrinho">
+                    <button type="button"
+                      [class.is-active]="(encomenda.descontoTipo || 'VALOR') === 'VALOR'"
+                      (click)="setDescontoTipoCarrinho('VALOR')">R$</button>
+                    <button type="button"
+                      [class.is-active]="encomenda.descontoTipo === 'PERCENTUAL'"
+                      (click)="setDescontoTipoCarrinho('PERCENTUAL')">%</button>
+                  </div>
+                  <label class="enc-disc__field">
+                    <span>{{ encomenda.descontoTipo === 'PERCENTUAL' ? 'Percentual' : 'Valor' }}</span>
+                    <input type="number" class="form-control enc-disc__input" min="0" step="0.01"
+                      name="descontoCarrinhoSide"
+                      [ngModel]="encomenda.descontoValor || 0"
+                      (ngModelChange)="onDescontoCarrinhoChange($event)" />
+                  </label>
+                  <p class="enc-disc__hint" *ngIf="descontoCarrinhoAbsoluto > 0">
+                    Aplicado: <strong>−{{ formatPreco(descontoCarrinhoAbsoluto) }}</strong>
+                  </p>
+                </div>
+
+                <p class="enc-disc__hint" *ngIf="descontoModo === 'itens'">
+                  Ajuste o desconto em cada produto acima. Pode combinar com o do carrinho depois.
+                </p>
+
+                <button type="button" class="enc-disc__clear" *ngIf="temAlgumDesconto()"
+                  (click)="limparDescontos()">
+                  <i class="fas fa-eraser" aria-hidden="true"></i> Limpar descontos
+                </button>
+              </div>
+            </div>
           </div>
-          <button type="submit" class="btn btn-success w-100">
-            <i class="fa fa-save" aria-hidden="true"></i> Salvar encomenda
-          </button>
-          <button type="button" class="btn btn-outline-secondary w-100" (click)="voltar()">
-            <i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar
-          </button>
+
+          <div class="enc-workspace__cart-foot-core">
+            <div class="enc-cart__totals">
+              <div class="enc-cart__totals-row" *ngIf="temAlgumDesconto()">
+                <span>Subtotal</span>
+                <strong>{{ formatPreco(subtotalBruto) }}</strong>
+              </div>
+              <div class="enc-cart__totals-row enc-cart__totals-row--save" *ngIf="temAlgumDesconto()">
+                <span>Economia</span>
+                <strong>−{{ formatPreco(totalEconomia) }}</strong>
+              </div>
+              <div class="enc-cart__total">
+                <span>Total</span>
+                <strong>{{ formatPreco(totalCalculado) }}</strong>
+              </div>
+            </div>
+            <div class="enc-workspace__cart-actions">
+              <button type="button" class="btn btn-outline-secondary" (click)="voltar()">
+                <i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar
+              </button>
+              <button type="submit" class="btn btn-success">
+                <i class="fa fa-save" aria-hidden="true"></i> Salvar
+              </button>
+            </div>
+          </div>
         </footer>
       </aside>
     </div>
@@ -358,6 +525,7 @@
         <table class="table table-hover table-striped enc-cli-modal__table" aria-label="Clientes">
           <thead>
             <tr>
+              <th scope="col" class="enc-cli-modal__photo-h">Foto</th>
               <th scope="col" role="button" tabindex="0"
                 (click)="onSortCliente('nome')" (keydown.enter)="onSortCliente('nome')">
                 Nome
@@ -376,6 +544,20 @@
               [class.is-selected]="encomenda.clienteId === item.id"
               title="Duplo clique para selecionar"
               (dblclick)="selecionarCliente(item)">
+              <td class="enc-cli-modal__photo">
+                <button
+                  type="button"
+                  class="enc-cli-modal__avatar"
+                  *ngIf="item.fotoUrl"
+                  title="Clique para ampliar a foto"
+                  [attr.aria-label]="'Ampliar foto de ' + item.nome"
+                  (click)="abrirZoomFotoCliente(item, $event)">
+                  <img [src]="item.fotoUrl" [alt]="'Foto de ' + item.nome" />
+                </button>
+                <span class="enc-cli-modal__avatar" *ngIf="!item.fotoUrl" aria-hidden="true">
+                  {{ inicialCliente(item.nome) }}
+                </span>
+              </td>
               <td>
                 <strong>{{ item.nome }}</strong>
               </td>
@@ -388,7 +570,7 @@
               </td>
             </tr>
             <tr *ngIf="!clientesGrid.length">
-              <td colspan="3" class="text-center text-muted">Nenhum cliente encontrado.</td>
+              <td colspan="4" class="text-center text-muted">Nenhum cliente encontrado.</td>
             </tr>
           </tbody>
         </table>
@@ -405,6 +587,85 @@
           [nextLabel]="labelsCliente.nextLabel">
         </pagination-controls>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: busca e inserção de brindes -->
+  <div class="enc-brinde-modal" *ngIf="modalBrindeAberto" role="dialog" aria-modal="true"
+    aria-labelledby="encBrindeModalTitulo">
+    <div class="enc-brinde-modal__backdrop" (click)="fecharModalBrinde()"></div>
+    <div class="enc-brinde-modal__panel">
+      <header class="enc-brinde-modal__head">
+        <div class="enc-brinde-modal__brand">
+          <span class="enc-brinde-modal__icon" aria-hidden="true"><i class="fas fa-gift"></i></span>
+          <div>
+            <h5 id="encBrindeModalTitulo">Escolher brindes</h5>
+            <p>Opcionais e grátis. Toque no card para adicionar ao carrinho.</p>
+          </div>
+        </div>
+        <button type="button" class="enc-brinde-modal__close" (click)="fecharModalBrinde()" aria-label="Fechar">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="enc-brinde-modal__toolbar">
+        <label class="enc-search enc-brinde-modal__search" for="encCampoPesquisaBrinde">
+          <i class="fas fa-search enc-search__icon" aria-hidden="true"></i>
+          <input id="encCampoPesquisaBrinde" type="text" class="form-control enc-search__input"
+            name="campoPesquisaBrinde" [(ngModel)]="filtroBrindeCarrinho"
+            placeholder="Buscar brinde por nome..." />
+        </label>
+        <span class="enc-brinde-modal__badge" *ngIf="totalBrindes">
+          <i class="fas fa-shopping-bag" aria-hidden="true"></i>
+          {{ totalBrindes }} no carrinho
+        </span>
+      </div>
+
+      <div class="enc-brinde-modal__body">
+        <div *ngIf="carregandoBrindes" class="enc-brinde-modal__loading">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          Carregando brindes...
+        </div>
+
+        <div class="enc-brinde-modal__grid" *ngIf="!carregandoBrindes">
+          <button type="button" class="enc-brinde-modal__card"
+            *ngFor="let b of brindesCarrinhoFiltrados"
+            [disabled]="(b.estoque || 0) < 1"
+            [class.is-in-cart]="qtdBrindeNoCarrinho(b.id) > 0"
+            (click)="adicionarBrindeDoCarrinho(b)">
+            <span class="enc-brinde-modal__thumb">
+              <img *ngIf="b.fotoUrl" [src]="b.fotoUrl" [alt]="b.nome" />
+              <i *ngIf="!b.fotoUrl" class="fas fa-gift" aria-hidden="true"></i>
+            </span>
+            <div class="enc-brinde-modal__meta">
+              <strong>{{ b.nome }}</strong>
+              <small>
+                Estoque {{ b.estoque }}
+                <ng-container *ngIf="qtdBrindeNoCarrinho(b.id) as q">
+                  · no carrinho: {{ q }}
+                </ng-container>
+              </small>
+            </div>
+            <span class="enc-brinde-modal__add">
+              <i class="fas fa-plus" aria-hidden="true"></i>
+              {{ (b.estoque || 0) < 1 ? 'Sem estoque' : 'Adicionar' }}
+            </span>
+          </button>
+
+          <div class="enc-brinde-modal__empty" *ngIf="!brindesCarrinhoFiltrados.length">
+            <i class="fas fa-box-open" aria-hidden="true"></i>
+            <strong>Nenhum brinde encontrado</strong>
+            <p>Ajuste o filtro ou cadastre brindes ativos.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="enc-brinde-modal__foot">
+        <button type="button" class="btn btn-success" (click)="fecharModalBrinde()">
+          <i class="fas fa-check" aria-hidden="true"></i>
+          Concluir
+        </button>
+      </footer>
     </div>
   </div>
 
@@ -426,36 +687,108 @@
         </button>
       </header>
 
+      <nav class="enc-cart__tabs" aria-label="Seções do carrinho">
+        <button type="button" [class.is-active]="carrinhoAba === 'itens'"
+          (click)="carrinhoAba = 'itens'">
+          <i class="fas fa-shopping-bag" aria-hidden="true"></i> Itens
+          <span>{{ totalItens }}</span>
+        </button>
+        <button type="button" [class.is-active]="carrinhoAba === 'brindes'"
+          (click)="carrinhoAba = 'brindes'; abrirModalBrinde()">
+          <i class="fas fa-gift" aria-hidden="true"></i> Brindes
+          <span>{{ totalBrindes }}</span>
+        </button>
+      </nav>
+
       <div class="enc-cart__body">
-        <div class="enc-cart__empty" *ngIf="!encomenda.itens?.length && !encomenda.brindes?.length">
-          <i class="fas fa-shopping-basket" aria-hidden="true"></i>
-          <strong>Carrinho vazio</strong>
-          <p>Duplo clique num produto para incluir.</p>
-        </div>
-
-        <article class="enc-cart__row" *ngFor="let item of encomenda.itens; let i = index">
-          <span class="enc-cart__thumb">
-            <img *ngIf="fotoDoItem(item)" [src]="fotoDoItem(item)" [alt]="item.produtoDescricao" />
-            <i *ngIf="!fotoDoItem(item)" class="fas fa-utensils" aria-hidden="true"></i>
-          </span>
-          <div class="enc-cart__info">
-            <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
-            <small>{{ formatPreco(item.precoUnitario) }} un.</small>
+        <ng-container *ngIf="carrinhoAba === 'itens'">
+          <div class="enc-cart__empty" *ngIf="!encomenda.itens?.length && !encomenda.brindes?.length">
+            <i class="fas fa-shopping-basket" aria-hidden="true"></i>
+            <strong>Carrinho vazio</strong>
+            <p>Duplo clique num produto para incluir. Brindes são opcionais.</p>
           </div>
-          <div class="enc-cart__qty">
-            <button type="button" (click)="alterarQtdItem(i, -1)" aria-label="Diminuir">−</button>
-            <input type="number" class="form-control" min="1"
-              [(ngModel)]="item.quantidade" [name]="'mobQtd' + i" />
-            <button type="button" (click)="alterarQtdItem(i, 1)" aria-label="Aumentar">+</button>
-          </div>
-          <strong class="enc-cart__sub">{{ formatPreco((item.precoUnitario || 0) * (item.quantidade || 0)) }}</strong>
-          <button type="button" class="enc-cart__remove" (click)="removerItem(i)" title="Remover">
-            <i class="fa fa-trash" aria-hidden="true"></i>
-          </button>
-        </article>
 
-        <div class="enc-cart__gifts" *ngIf="encomenda.brindes?.length">
-          <h6><i class="fas fa-gift" aria-hidden="true"></i> Brindes</h6>
+          <article class="enc-cart__row" [class.has-discount]="temDescontoItem(item)"
+            *ngFor="let item of encomenda.itens; let i = index">
+            <span class="enc-cart__thumb">
+              <img *ngIf="fotoDoItem(item)" [src]="fotoDoItem(item)" [alt]="item.produtoDescricao" />
+              <i *ngIf="!fotoDoItem(item)" class="fas fa-utensils" aria-hidden="true"></i>
+            </span>
+            <div class="enc-cart__info">
+              <strong>{{ item.produtoDescricao || ('#' + item.produtoId) }}</strong>
+              <small>{{ formatPreco(item.precoUnitario) }} un.</small>
+              <em class="enc-cart__disc-tag" *ngIf="temDescontoItem(item)">
+                −{{ formatPreco(descontoAbsolutoItem(item)) }}
+              </em>
+            </div>
+            <div class="enc-cart__qty">
+              <button type="button" (click)="alterarQtdItem(i, -1)" aria-label="Diminuir">−</button>
+              <input type="number" class="form-control" min="1"
+                [(ngModel)]="item.quantidade" [name]="'mobQtd' + i" />
+              <button type="button" (click)="alterarQtdItem(i, 1)" aria-label="Aumentar">+</button>
+            </div>
+            <strong class="enc-cart__sub">
+              <span class="enc-cart__sub-old" *ngIf="temDescontoItem(item)">{{ formatPreco(subtotalBrutoItem(item)) }}</span>
+              {{ formatPreco(subtotalLiquidoItem(item)) }}
+            </strong>
+            <button type="button" class="enc-cart__remove" (click)="removerItem(i)" title="Remover">
+              <i class="fa fa-trash" aria-hidden="true"></i>
+            </button>
+            <div class="enc-cart__item-disc" *ngIf="descontoPainelAberto && descontoModo === 'itens'">
+              <span class="enc-disc__mini-label"><i class="fas fa-tags" aria-hidden="true"></i> Desconto</span>
+              <div class="enc-disc__seg enc-disc__seg--mini" role="group" aria-label="Tipo de desconto do item">
+                <button type="button" [class.is-active]="(item.descontoTipo || 'VALOR') === 'VALOR'"
+                  (click)="setDescontoTipoItem(item, 'VALOR')">R$</button>
+                <button type="button" [class.is-active]="item.descontoTipo === 'PERCENTUAL'"
+                  (click)="setDescontoTipoItem(item, 'PERCENTUAL')">%</button>
+              </div>
+              <input type="number" class="form-control enc-disc__input" min="0" step="0.01"
+                [name]="'mobItemDesc' + i"
+                [ngModel]="item.descontoValor || 0"
+                (ngModelChange)="onDescontoItemChange(item, $event)"
+                [attr.aria-label]="'Desconto do item ' + (item.produtoDescricao || item.produtoId)" />
+            </div>
+          </article>
+
+          <div class="enc-cart__gifts" *ngIf="encomenda.brindes?.length">
+            <h6><i class="fas fa-gift" aria-hidden="true"></i> Brindes</h6>
+            <article class="enc-cart__row enc-cart__row--gift" *ngFor="let item of encomenda.brindes; let i = index">
+              <span class="enc-cart__thumb">
+                <img *ngIf="fotoDoBrinde(item)" [src]="fotoDoBrinde(item)" [alt]="item.brindeNome" />
+                <i *ngIf="!fotoDoBrinde(item)" class="fas fa-gift" aria-hidden="true"></i>
+              </span>
+              <div class="enc-cart__info">
+                <strong>{{ item.brindeNome || ('#' + item.brindeId) }}</strong>
+                <small>Grátis</small>
+              </div>
+              <div class="enc-cart__qty">
+                <button type="button" (click)="alterarQtdBrinde(i, -1)" aria-label="Diminuir">−</button>
+                <input type="number" class="form-control" min="1"
+                  [(ngModel)]="item.quantidade" [name]="'mobBrindeQtd' + i" />
+                <button type="button" (click)="alterarQtdBrinde(i, 1)" aria-label="Aumentar">+</button>
+              </div>
+              <strong class="enc-cart__sub">R$ 0,00</strong>
+              <button type="button" class="enc-cart__remove" (click)="removerBrinde(i)" title="Remover">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+              </button>
+            </article>
+          </div>
+
+          <div class="enc-workspace__add-brinde">
+            <button type="button" class="btn btn-sm btn-outline-success w-100"
+              (click)="abrirSeletorBrindes()">
+              <i class="fas fa-gift" aria-hidden="true"></i>
+              {{ totalBrindes ? 'Escolher mais brindes' : 'Incluir brindes (opcional)' }}
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="carrinhoAba === 'brindes'">
+          <div class="enc-cart__empty" *ngIf="!encomenda.brindes?.length">
+            <i class="fas fa-gift" aria-hidden="true"></i>
+            <strong>Nenhum brinde</strong>
+            <p>Opcionais e grátis. Use o modal para buscar e incluir.</p>
+          </div>
           <article class="enc-cart__row enc-cart__row--gift" *ngFor="let item of encomenda.brindes; let i = index">
             <span class="enc-cart__thumb">
               <img *ngIf="fotoDoBrinde(item)" [src]="fotoDoBrinde(item)" [alt]="item.brindeNome" />
@@ -468,7 +801,7 @@
             <div class="enc-cart__qty">
               <button type="button" (click)="alterarQtdBrinde(i, -1)" aria-label="Diminuir">−</button>
               <input type="number" class="form-control" min="1"
-                [(ngModel)]="item.quantidade" [name]="'mobBrindeQtd' + i" />
+                [(ngModel)]="item.quantidade" [name]="'mobBrindeTabQtd' + i" />
               <button type="button" (click)="alterarQtdBrinde(i, 1)" aria-label="Aumentar">+</button>
             </div>
             <strong class="enc-cart__sub">R$ 0,00</strong>
@@ -476,13 +809,91 @@
               <i class="fa fa-trash" aria-hidden="true"></i>
             </button>
           </article>
-        </div>
+          <div class="enc-workspace__add-brinde">
+            <button type="button" class="btn btn-sm btn-success w-100"
+              (click)="abrirModalBrinde()">
+              <i class="fas fa-search" aria-hidden="true"></i>
+              {{ totalBrindes ? 'Buscar mais brindes' : 'Buscar brindes' }}
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-2"
+              (click)="carrinhoAba = 'itens'">
+              <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar aos itens
+            </button>
+          </div>
+        </ng-container>
       </div>
 
       <footer class="enc-cart__foot">
-        <div class="enc-cart__total">
-          <span>Total do pedido</span>
-          <strong>{{ formatPreco(totalCalculado) }}</strong>
+        <div class="enc-disc" [class.is-open]="descontoPainelAberto" *ngIf="encomenda.itens?.length">
+          <button type="button" class="enc-disc__toggle" (click)="togglePainelDesconto()">
+            <span>
+              <i class="fas fa-percent" aria-hidden="true"></i>
+              Desconto <small>(opcional)</small>
+            </span>
+            <em *ngIf="temAlgumDesconto()">−{{ formatPreco(totalEconomia) }}</em>
+            <i class="fas" [class.fa-chevron-up]="descontoPainelAberto"
+              [class.fa-chevron-down]="!descontoPainelAberto" aria-hidden="true"></i>
+          </button>
+
+          <div class="enc-disc__body" *ngIf="descontoPainelAberto">
+            <div class="enc-disc__modes" role="tablist" aria-label="Modo de desconto">
+              <button type="button" role="tab"
+                [class.is-active]="descontoModo === 'carrinho'"
+                (click)="setDescontoModo('carrinho')">
+                <i class="fas fa-shopping-bag" aria-hidden="true"></i> No carrinho
+              </button>
+              <button type="button" role="tab"
+                [class.is-active]="descontoModo === 'itens'"
+                (click)="setDescontoModo('itens')">
+                <i class="fas fa-box-open" aria-hidden="true"></i> Por produto
+              </button>
+            </div>
+
+            <div class="enc-disc__cart" *ngIf="descontoModo === 'carrinho'">
+              <div class="enc-disc__seg" role="group" aria-label="Tipo de desconto do carrinho">
+                <button type="button"
+                  [class.is-active]="(encomenda.descontoTipo || 'VALOR') === 'VALOR'"
+                  (click)="setDescontoTipoCarrinho('VALOR')">R$</button>
+                <button type="button"
+                  [class.is-active]="encomenda.descontoTipo === 'PERCENTUAL'"
+                  (click)="setDescontoTipoCarrinho('PERCENTUAL')">%</button>
+              </div>
+              <label class="enc-disc__field">
+                <span>{{ encomenda.descontoTipo === 'PERCENTUAL' ? 'Percentual' : 'Valor' }}</span>
+                <input type="number" class="form-control enc-disc__input" min="0" step="0.01"
+                  name="descontoCarrinhoMob"
+                  [ngModel]="encomenda.descontoValor || 0"
+                  (ngModelChange)="onDescontoCarrinhoChange($event)" />
+              </label>
+              <p class="enc-disc__hint" *ngIf="descontoCarrinhoAbsoluto > 0">
+                Aplicado: <strong>−{{ formatPreco(descontoCarrinhoAbsoluto) }}</strong>
+              </p>
+            </div>
+
+            <p class="enc-disc__hint" *ngIf="descontoModo === 'itens'">
+              Ajuste o desconto em cada produto acima.
+            </p>
+
+            <button type="button" class="enc-disc__clear" *ngIf="temAlgumDesconto()"
+              (click)="limparDescontos()">
+              <i class="fas fa-eraser" aria-hidden="true"></i> Limpar descontos
+            </button>
+          </div>
+        </div>
+
+        <div class="enc-cart__totals">
+          <div class="enc-cart__totals-row" *ngIf="temAlgumDesconto()">
+            <span>Subtotal</span>
+            <strong>{{ formatPreco(subtotalBruto) }}</strong>
+          </div>
+          <div class="enc-cart__totals-row enc-cart__totals-row--save" *ngIf="temAlgumDesconto()">
+            <span>Economia</span>
+            <strong>−{{ formatPreco(totalEconomia) }}</strong>
+          </div>
+          <div class="enc-cart__total">
+            <span>Total do pedido</span>
+            <strong>{{ formatPreco(totalCalculado) }}</strong>
+          </div>
         </div>
         <div class="enc-cart__actions">
           <button type="button" class="btn btn-outline-secondary" (click)="fecharCarrinho()">
@@ -495,4 +906,22 @@
       </footer>
     </div>
   </div>
+
+  <app-endereco-invalido-modal
+    [aberto]="modalEnderecoAberto"
+    [problemas]="problemasEndereco"
+    [clienteNome]="clienteSelecionadoCache?.nome || filtroCliente"
+    [clienteId]="encomenda?.clienteId"
+    contexto="encomenda"
+    (fechar)="fecharModalEndereco()"
+    (corrigir)="irCorrigirCliente($event)">
+  </app-endereco-invalido-modal>
+
+  <app-foto-zoom-modal
+    [aberto]="modalFotoZoom"
+    [src]="fotoZoomSrc"
+    [alt]="fotoZoomAlt"
+    [titulo]="fotoZoomTitulo"
+    (fechar)="fecharZoomFoto()">
+  </app-foto-zoom-modal>
 </div>
