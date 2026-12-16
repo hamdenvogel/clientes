@@ -254,12 +254,14 @@ public class PrestadorController {
 	public ResponseEntity<byte[]> obterFoto(@PathVariable Integer id) {
 		prestadorService.obterPorId(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRESTADOR_NAO_ENCONTRADO));
-		FotoPerfil fotoPerfil = fotoPerfilService.obterFotoAtiva("PRESTADOR", id)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Foto nao encontrada."));
-		HttpHeaders headers = new HttpHeaders();
-		headers.setContentType(MediaType.valueOf(fotoPerfil.getMimeType()));
-		headers.setContentLength(fotoPerfil.getData() == null ? 0 : fotoPerfil.getData().length);
-		return new ResponseEntity<>(fotoPerfil.getData(), headers, HttpStatus.OK);
+		return fotoPerfilService.obterFotoAtiva("PRESTADOR", id)
+				.map(fotoPerfil -> {
+					HttpHeaders headers = new HttpHeaders();
+					headers.setContentType(MediaType.valueOf(fotoPerfil.getMimeType()));
+					headers.setContentLength(fotoPerfil.getData() == null ? 0 : fotoPerfil.getData().length);
+					return new ResponseEntity<>(fotoPerfil.getData(), headers, HttpStatus.OK);
+				})
+				.orElseGet(() -> ResponseEntity.noContent().build());
 	}
 
 	@DeleteMapping("/{id}/foto")

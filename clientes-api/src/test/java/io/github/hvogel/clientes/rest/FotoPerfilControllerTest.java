@@ -95,6 +95,18 @@ class FotoPerfilControllerTest {
     }
 
     @Test
+    void deveRetornarNoContentQuandoFotoNaoExiste() throws Exception {
+        Prestador prestador = new Prestador();
+        prestador.setId(2);
+
+        when(prestadorService.obterPorId(2)).thenReturn(Optional.of(prestador));
+        when(fotoPerfilService.obterFotoAtiva("prestador", 2)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fotos/prestador/2").with(csrf()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void deveRemoverFotoAtivaDeCliente() throws Exception {
         Cliente cliente = new Cliente();
         cliente.setId(3);

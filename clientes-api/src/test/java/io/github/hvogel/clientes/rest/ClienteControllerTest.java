@@ -319,6 +319,17 @@ class ClienteControllerTest {
         }
 
         @Test
+        void testObterFotoQuandoNaoExisteRetornaNoContent() throws Exception {
+                Cliente cliente = new Cliente();
+                cliente.setId(1);
+                when(service.obterPorId(anyInt())).thenReturn(Optional.of(cliente));
+                when(fotoPerfilService.obterFotoAtiva(anyString(), anyInt())).thenReturn(Optional.empty());
+
+                mockMvc.perform(get("/api/clientes/1/foto"))
+                                .andExpect(status().isNoContent());
+        }
+
+        @Test
         void testDeletarFoto() throws Exception {
                 Cliente cliente = new Cliente();
                 cliente.setId(1);

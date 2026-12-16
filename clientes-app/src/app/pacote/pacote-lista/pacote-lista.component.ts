@@ -105,17 +105,14 @@ export class PacoteListaComponent implements OnInit {
     let strPaginaAtual_Windows1252 = "Você está na página";
     this.labels.screenReaderCurrentLabel = strPaginaAtual_Windows1252;
 
-    const table = document.getElementById('tbl_pacotes');
-    this.headers = table?.querySelectorAll('th');
-    this.headers?.forEach((header: any, index: any) => {
-     // window.console.log(header.innerHTML + ' ' + header.id + ' ' + index);
+    ['id', 'descricao', 'status'].forEach((field, index) => {
       this.orderFields.push({
-        "field": header.id,
-        "sortAsc": false,
-        "current": false,
-        "arrow": this.imgAsc,
+        field,
+        sortAsc: false,
+        current: false,
+        arrow: this.imgAsc,
         index
-      })
+      });
     });
   }
 
@@ -128,17 +125,20 @@ export class PacoteListaComponent implements OnInit {
     console.log('onSort column ' + column);
     this.orderFields.forEach(o => o.current = false);
     const objIndex = this.orderFields.findIndex(obj => obj.field === column);
-    if (objIndex !== -1) {
-        this.orderFields[objIndex].sortAsc = !this.orderFields[objIndex].sortAsc;
+    const currentField = objIndex !== -1 ? this.orderFields[objIndex] : null;
+    if (currentField) {
+        currentField.sortAsc = !currentField.sortAsc;
     }
     if (column === '') {
       this.collectionCustomPagination = this.collectionCopy;
     } else {
-        this.collectionCustomPagination.data = [...this.collectionCopy.data].sort((a, b) => {
+        this.collectionCustomPagination.data = [...(this.collectionCopy.data || [])].sort((a, b) => {
         let res = this.compare(a[column], b[column]);
-        this.orderFields[objIndex].current = true;
-        const isAsc = this.orderFields[objIndex].sortAsc;
-        isAsc ? this.orderFields[objIndex].arrow = this.imgAsc : this.orderFields[objIndex].arrow = this.imgDesc;
+        const isAsc = currentField ? currentField.sortAsc : true;
+        if (currentField) {
+          currentField.current = true;
+          currentField.arrow = isAsc ? this.imgAsc : this.imgDesc;
+        }
         return isAsc ? res : -res;
       });
     }

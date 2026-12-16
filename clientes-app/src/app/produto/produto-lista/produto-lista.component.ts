@@ -145,17 +145,20 @@ export class ProdutoListaComponent implements OnInit, OnDestroy {
   onSort(column: string) {
     this.orderFields.forEach(o => o.current = false);
     const objIndex = this.orderFields.findIndex(obj => obj.field === column);
-    if (objIndex !== -1) {
-      this.orderFields[objIndex].sortAsc = !this.orderFields[objIndex].sortAsc;
+    const currentField = objIndex !== -1 ? this.orderFields[objIndex] : null;
+    if (currentField) {
+      currentField.sortAsc = !currentField.sortAsc;
     }
     if (column === '') {
       this.collectionCustomPagination = this.collectionCopy;
     } else {
-      this.collectionCustomPagination.data = [...this.collectionCopy.data].sort((a, b) => {
+      this.collectionCustomPagination.data = [...(this.collectionCopy.data || [])].sort((a, b) => {
         let res = this.compare(a[column], b[column]);
-        this.orderFields[objIndex].current = true;
-        const isAsc = this.orderFields[objIndex].sortAsc;
-        isAsc ? this.orderFields[objIndex].arrow = this.imgAsc : this.orderFields[objIndex].arrow = this.imgDesc;
+        const isAsc = currentField ? currentField.sortAsc : true;
+        if (currentField) {
+          currentField.current = true;
+          currentField.arrow = isAsc ? this.imgAsc : this.imgDesc;
+        }
         return isAsc ? res : -res;
       });
     }

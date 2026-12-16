@@ -231,6 +231,17 @@ class PrestadorControllerTest extends BaseControllerTest {
         }
 
         @Test
+        void testObterFotoQuandoNaoExisteRetornaNoContent() throws Exception {
+                Prestador prestador = new Prestador();
+                prestador.setId(1);
+                when(prestadorService.obterPorId(anyInt())).thenReturn(Optional.of(prestador));
+                when(fotoPerfilService.obterFotoAtiva(anyString(), anyInt())).thenReturn(Optional.empty());
+
+                mockMvc.perform(get("/api/prestador/1/foto"))
+                                .andExpect(status().isNoContent());
+        }
+
+        @Test
         void testDeletarFoto() throws Exception {
                 Prestador prestador = new Prestador();
                 prestador.setId(1);

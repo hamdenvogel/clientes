@@ -64,13 +64,14 @@ public class FotoPerfilController {
     public ResponseEntity<byte[]> obterFotoAtiva(@PathVariable String ownerType, @PathVariable Integer ownerId) {
         validarDono(ownerType, ownerId);
 
-        FotoPerfil fotoPerfil = fotoPerfilService.obterFotoAtiva(ownerType, ownerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Foto nao encontrada."));
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.valueOf(fotoPerfil.getMimeType()));
-        headers.setContentLength(fotoPerfil.getData() == null ? 0 : fotoPerfil.getData().length);
-        return new ResponseEntity<>(fotoPerfil.getData(), headers, HttpStatus.OK);
+        return fotoPerfilService.obterFotoAtiva(ownerType, ownerId)
+                .map(fotoPerfil -> {
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.valueOf(fotoPerfil.getMimeType()));
+                    headers.setContentLength(fotoPerfil.getData() == null ? 0 : fotoPerfil.getData().length);
+                    return new ResponseEntity<>(fotoPerfil.getData(), headers, HttpStatus.OK);
+                })
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @DeleteMapping("{ownerType}/{ownerId}")
