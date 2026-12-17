@@ -448,8 +448,35 @@ carregaPrestadores( pagina = 0){
           this.collectionCopy.data[i].data = date;
         }
       }).add(() => this.onSort('nome'))
-      .add(() => this.loading = false);
+      .add(() => {
+        this.carregarFotos(this.collectionCustomPagination?.data || this.prestadores || []);
+        this.loading = false;
+      });
     });
+}
+
+private carregarFotos(lista: Prestador[]): void {
+  this.liberarObjectUrls();
+  (lista || []).forEach(prestador => {
+    if (!prestador?.id) {
+      return;
+    }
+    prestador.fotoUrl = undefined;
+    this.prestadorService.obterFoto(prestador.id).subscribe({
+      next: (blob) => {
+        if (!blob || blob.size === 0) {
+          prestador.fotoUrl = null;
+          return;
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        this.objectUrls.push(objectUrl);
+        prestador.fotoUrl = this.sanitizer.bypassSecurityTrustUrl(objectUrl);
+      },
+      error: () => {
+        prestador.fotoUrl = null;
+      }
+    });
+  });
 }
 
 openModal(template: TemplateRef<any>, idPrestador: number) {

@@ -114,10 +114,18 @@
                 title="Duplo clique para ver detalhes"
                 (dblclick)="abrirDetalhe(item)">
                 <td>
-                  <em class="text-item-grid">{{ item.nome }}</em>
-                  <div id="pix" *ngIf="item.pix!=undefined">
-                    <span class="text-twitter">PIX:</span>
-                    <em class="text-facebook">{{ item.pix }}</em>
+                  <div class="prest-lista-who">
+                    <span class="prest-lista-avatar" aria-hidden="true">
+                      <img *ngIf="item.fotoUrl" [src]="item.fotoUrl" [alt]="'Foto de ' + item.nome" />
+                      <ng-container *ngIf="!item.fotoUrl">{{ inicialPrestador(item.nome) }}</ng-container>
+                    </span>
+                    <div class="prest-lista-who__text">
+                      <em class="text-item-grid">{{ item.nome }}</em>
+                      <div id="pix" *ngIf="item.pix!=undefined">
+                        <span class="text-twitter">PIX:</span>
+                        <em class="text-facebook">{{ item.pix }}</em>
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td>{{ formatCpf(item.cpf) }}</td>

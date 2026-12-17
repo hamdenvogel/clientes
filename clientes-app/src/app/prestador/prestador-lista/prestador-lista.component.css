@@ -358,6 +358,45 @@ body {
   font-weight: bold;
 }
 
+.prest-lista-who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.prest-lista-avatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #1d4ed8, #38bdf8);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.22);
+}
+
+.prest-lista-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.prest-lista-who__text {
+  min-width: 0;
+}
+
+.prest-lista-who__text .text-item-grid {
+  display: block;
+  font-style: normal;
+}
+
 .prest-lista-row {
   cursor: pointer;
 }

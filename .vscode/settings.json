@@ -10,20 +10,21 @@
     "java.configuration.runtimes": [
         {
             "name": "JavaSE-21",
-            "path": "C:\\Program Files (x86)\\jdk-21.0.7",
-            "default": true
+            "path": "C:\\Program Files (x86)\\jdk-21.0.7"
         },
         {
             "name": "JavaSE-25",
-            "path": "C:\\Program Files (x86)\\jdk-25.0.2"
+            "path": "C:\\Program Files (x86)\\jdk-25.0.2",
+            "default": true
         }
     ],
-    "java.jdt.ls.java.home": "C:\\Program Files (x86)\\jdk-21.0.7",
+    "java.jdt.ls.java.home": "C:\\Program Files (x86)\\jdk-25.0.2",
+    "java.jdt.ls.lombokSupport.enabled": true,
     "maven.executable.path": "C:\\apache-maven-3.9.6\\bin\\mvn.cmd",
     "maven.terminal.customEnv": [
         {
             "environmentVariable": "JAVA_HOME",
-            "value": "C:\\Program Files (x86)\\jdk-21.0.7"
+            "value": "C:\\Program Files (x86)\\jdk-25.0.2"
         }
     ],
     "java.maxConcurrentBuilds": 1,
@@ -38,7 +39,7 @@
     ],
     "java.compile.nullAnalysis.mode": "automatic",
     "java.dependency.packagePresentation": "hierarchical",
-    "spring-boot.ls.java.home": "C:\\Program Files (x86)\\jdk-21.0.7",
+    "spring-boot.ls.java.home": "C:\\Program Files (x86)\\jdk-25.0.2",
     "files.watcherExclude": {
         "**/node_modules/**": true,
         "**/target/**": true,
